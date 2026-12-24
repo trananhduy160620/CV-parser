@@ -35,7 +35,13 @@ export function createApp({
     // Rate limiting needs the address of the visitor, not that of the nearest proxy.
     app.set("trust proxy", trustProxyHops);
 
-    app.use(pinoHttp({ logger }));
+    app.use(
+        pinoHttp({
+            logger,
+            customSuccessMessage: (req, res, responseTime) =>
+                `${req.method} ${req.originalUrl} ${res.statusCode} (${responseTime} ms)`,
+        }),
+    );
     app.use(helmet());
     app.use(
         cors({ origin: corsOrigins, credentials: true, exposedHeaders: ["Content-Disposition"] }),
