@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+.env
+
+# Required documents, even when a global gitignore excludes Markdown.
+!README.md
+!AI_USAGE.md
