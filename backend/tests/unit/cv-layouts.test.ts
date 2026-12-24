@@ -68,6 +68,57 @@ describe("contact line", () => {
     });
 });
 
+describe("skills", () => {
+    it("keeps two columns of titled lists apart, also when a list wraps", async () => {
+        const { skills } = await parseRows([
+            ...NAME,
+            heading("SKILLS"),
+            [
+                { text: "Languages", x: 50, bold: true },
+                { text: "Practices", x: 310, bold: true },
+            ],
+            [
+                { text: "TypeScript, Kotlin", x: 50 },
+                { text: "Code Review, REST API", x: 310 },
+            ],
+            [{ text: "Design, Testing", x: 310 }],
+            [
+                { text: "Databases", x: 50, bold: true },
+                { text: "Tools", x: 310, bold: true },
+            ],
+            [
+                { text: "PostgreSQL, Redis", x: 50 },
+                { text: "Git, Figma", x: 310 },
+            ],
+        ]);
+        expect(skills.map(({ category, items }) => [category, items])).toEqual([
+            ["Languages", ["TypeScript", "Kotlin"]],
+            ["Databases", ["PostgreSQL", "Redis"]],
+            ["Practices", ["Code Review", "REST API Design", "Testing"]],
+            ["Tools", ["Git", "Figma"]],
+        ]);
+    });
+
+    it("still reads a table with titles on the left and lists on the right", async () => {
+        const { skills } = await parseRows([
+            ...NAME,
+            heading("SKILLS"),
+            [
+                { text: "Languages", x: 50, bold: true },
+                { text: "TypeScript, Kotlin", x: 200 },
+            ],
+            [
+                { text: "Databases", x: 50, bold: true },
+                { text: "PostgreSQL, Redis", x: 200 },
+            ],
+        ]);
+        expect(skills.map(({ category, items }) => [category, items])).toEqual([
+            ["Languages", ["TypeScript", "Kotlin"]],
+            ["Databases", ["PostgreSQL", "Redis"]],
+        ]);
+    });
+});
+
 describe("experience", () => {
     it("joins a wrapped item whose bullet is larger than its text", async () => {
         const { experience } = await parseRows([

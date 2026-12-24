@@ -38,21 +38,31 @@ export function splitSections(lines: PageLine[]): SplitCv {
     };
 
     const headingStyles = lines.filter(isKnownHeading);
+    let skillsTitle: PageLine | undefined;
 
     for (const line of lines) {
         // "EXPERIENCE     Developer, ABC" when titles stand beside the text.
         const title = line.parts[0] ?? "";
-        const kind = isKnownHeading(line)
-            ? matchHeading(title)
-            : looksLikeHeading(line, headingStyles)
-              ? "other"
-              : undefined;
+        // "Languages" in smaller text below "SKILLS" is a group of skills, not a section.
+        const isSkillGroup =
+            skillsTitle !== undefined &&
+            current[line.column] === result.sections.skills &&
+            matchHeading(title) === "other" &&
+            line.size < skillsTitle.size - 0.5;
+        const kind = isSkillGroup
+            ? undefined
+            : isKnownHeading(line)
+              ? matchHeading(title)
+              : looksLikeHeading(line, headingStyles)
+                ? "other"
+                : undefined;
 
         if (!kind) {
             current[line.column].push(line);
             continue;
         }
 
+        if (kind === "skills") skillsTitle = line;
         const section = open(kind, title.replace(/:$/, ""));
         if (line.column === "full") current.left = current.right = section;
         current[line.column] = section;
