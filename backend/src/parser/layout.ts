@@ -8,6 +8,10 @@ export interface TextSegment {
     y: number;
     size: number;
     bold: boolean;
+    /** True when at least the first word is bold: "**Shop App** | React, Node.js". */
+    startsBold: boolean;
+    /** Targets of the clickable links on this text. */
+    links: string[];
 }
 
 export type Column = "full" | "left" | "right";
@@ -18,11 +22,15 @@ export interface PageLine {
     parts: string[];
     /** Left edge of each part. */
     partX: number[];
+    partBold: boolean[];
     x: number;
     right: number;
     size: number;
     /** True when the first part is bold. */
     bold: boolean;
+    /** True when at least the first word is bold. */
+    startsBold: boolean;
+    links: string[];
     /** True when there is more space above this line than normal line spacing. */
     gapBefore: boolean;
     column: Column;
@@ -146,10 +154,13 @@ function toLines(segments: TextSegment[], column: Column): PageLine[] {
             text: parts.join(" "),
             parts,
             partX: row.map((segment) => segment.x),
+            partBold: row.map((segment) => segment.bold),
             x: first.x,
             right: row.at(-1)!.right,
             size: first.size,
             bold: first.bold,
+            startsBold: first.startsBold,
+            links: row.flatMap((segment) => segment.links),
             gapBefore: !above || above.y - first.y > 1.25 * normalSpacing,
             column,
         };

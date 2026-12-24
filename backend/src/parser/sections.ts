@@ -61,13 +61,16 @@ export function splitSections(lines: PageLine[]): SplitCv {
         const rest = line.parts.slice(1);
         if (rest.length > 0) {
             const partX = line.partX.slice(1);
+            const partBold = line.partBold.slice(1);
             section.push({
                 ...line,
                 parts: rest,
                 partX,
+                partBold,
                 x: partX[0]!,
                 text: rest.join(" "),
                 bold: false,
+                startsBold: false,
             });
         }
     }

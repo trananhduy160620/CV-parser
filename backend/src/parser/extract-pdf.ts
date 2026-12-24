@@ -41,10 +41,11 @@ export async function extractPdf(data: Buffer): Promise<ExtractedPdf> {
         for (let number = 1; number <= document.numPages; number += 1) {
             const page = await document.getPage(number);
             const width = page.getViewport({ scale: 1 }).width;
-            const layout = layoutPage(await readSegments(page), width, gutter);
+            const pageLinks = await readLinks(page);
+            const layout = layoutPage(await readSegments(page, pageLinks), width, gutter);
             gutter = layout.gutter;
             lines.push(...layout.lines);
-            links.push(...(await readLinks(page)));
+            links.push(...pageLinks.map((link) => link.url));
             page.cleanup();
         }
 
@@ -86,7 +87,7 @@ interface Glyphs {
 }
 
 /** Joins the small text runs of a page into segments: runs on one row with no wide gap. */
-async function readSegments(page: PDFPageProxy): Promise<TextSegment[]> {
+async function readSegments(page: PDFPageProxy, links: PageLink[]): Promise<TextSegment[]> {
     // Loads the fonts, so that their real names, such as "Arial-BoldMT", are available below.
     await page.getOperatorList();
     const content = await page.getTextContent();
@@ -107,7 +108,7 @@ async function readSegments(page: PDFPageProxy): Promise<TextSegment[]> {
         });
     }
 
-    return groupIntoRows(runs).flatMap(joinRow);
+    return groupIntoRows(runs).flatMap((row) => joinRow(row, links));
 }
 
 function isBoldFont(page: PDFPageProxy, fontName: string): boolean {
@@ -130,7 +131,7 @@ function groupIntoRows(runs: Glyphs[]): Glyphs[][] {
     return rows;
 }
 
-function joinRow(row: Glyphs[]): TextSegment[] {
+function joinRow(row: Glyphs[], links: PageLink[]): TextSegment[] {
     const groups: Glyphs[][] = [];
     for (const run of row.sort((a, b) => a.x - b.x)) {
         const group = groups.at(-1);
@@ -161,20 +162,52 @@ function joinRow(row: Glyphs[]): TextSegment[] {
         if (!cleaned) return [];
 
         const letters = (runs: Glyphs[]) => runs.reduce((sum, run) => sum + run.text.length, 0);
+        // Word sets a bullet in another size than its text, so measure only the words.
+        const words = group.filter((run) => /[\p{L}\d]/u.test(run.text));
+        const measured = words.length > 0 ? words : group;
+        const right = Math.max(...group.map((run) => run.right));
+        const size = Math.max(...measured.map((run) => run.size));
         return [
             {
                 text: cleaned,
                 x: first.x,
-                right: Math.max(...group.map((run) => run.right)),
+                right,
                 y: first.y,
-                size: Math.max(...group.map((run) => run.size)),
+                size,
+                startsBold: measured[0]!.bold,
+                links: findLinks(links, { x: first.x, right, y: first.y, size }),
                 bold: letters(group.filter((run) => run.bold)) > letters(group) / 2,
             },
         ];
     });
 }
 
-async function readLinks(page: PDFPageProxy): Promise<string[]> {
-    const annotations = (await page.getAnnotations()) as { subtype?: string; url?: string }[];
-    return annotations.flatMap(({ subtype, url }) => (subtype === "Link" && url ? [url] : []));
+interface PageLink {
+    url: string;
+    /** Left, bottom, right and top edge. */
+    rect: [number, number, number, number];
+}
+
+async function readLinks(page: PDFPageProxy): Promise<PageLink[]> {
+    const annotations = (await page.getAnnotations()) as (Partial<PageLink> & {
+        subtype?: string;
+    })[];
+    return annotations.flatMap(({ subtype, url, rect }) =>
+        subtype === "Link" && url && rect ? [{ url, rect }] : [],
+    );
+}
+
+/** Links drawn over a piece of text. A PDF often repeats one link for every word. */
+function findLinks(
+    links: PageLink[],
+    text: { x: number; right: number; y: number; size: number },
+): string[] {
+    const urls = links
+        .filter(({ rect: [left, bottom, right, top] }) => {
+            const middle = (bottom + top) / 2;
+            const isOnRow = middle > text.y - 0.3 * text.size && middle < text.y + text.size;
+            return isOnRow && left < text.right && right > text.x;
+        })
+        .map((link) => link.url);
+    return [...new Set(urls)];
 }
