@@ -4,7 +4,7 @@
 
 Upload a PDF CV, review it as structured sections, edit it and export a clean new PDF.
 
-- **Live app:** _add the URL after the first deploy_
+- **Live API:** [cv-parser-api-pbwc.onrender.com](https://cv-parser-api-pbwc.onrender.com/api/health). The first request can take about a minute, because the free plan stops the API when it is idle.
 - **Status:** the API in `backend/` is complete. The frontend is not built yet.
 
 ## Setup
@@ -97,21 +97,21 @@ CI runs lint, type check and tests on every push and pull request. Render deploy
 | Variable          | Value                                                                    |
 | ----------------- | ------------------------------------------------------------------------ |
 | `DATABASE_URL`    | The Neon connection string                                               |
-| `BETTER_AUTH_URL` | The address of the API, such as `https://cv-parser-api.onrender.com`     |
+| `BETTER_AUTH_URL` | The address of the API, such as `https://cv-parser-api-pbwc.onrender.com` |
 | `CORS_ORIGINS`    | The same address, until there is a frontend                              |
 | `LLM_API_KEY`     | A Gemini key, or empty to use only the rules                             |
 
-4. Render may add letters to the address when the name is taken. In that case, correct both address values.
+4. Render adds letters to the address when the name is taken. Copy the real address from the top of the service page and correct both address values. Without the letters, the address can belong to someone else's app.
 5. Open `/api/health`, then run the API tests against the deployed address:
 
 ```bash
 cd backend
-npm run test:api -- --env-var baseUrl=https://cv-parser-api.onrender.com
+npm run test:api -- --env-var baseUrl=https://cv-parser-api-pbwc.onrender.com
 ```
 
 The free plan stops the API after 15 minutes without requests, and the next one then takes about a minute.
 
-**With a frontend.** Browsers block cookies between unrelated sites, so the frontend host should forward `/api/*` to Render. Set `BETTER_AUTH_URL` and `CORS_ORIGINS` to the frontend's address, and add one to `TRUST_PROXY_HOPS`.
+**With a frontend.** Browsers block cookies between unrelated sites, so the frontend host should forward `/api/*` to Render. Set `BETTER_AUTH_URL` and `CORS_ORIGINS` to the frontend's address. Then count the addresses in `x-forwarded-for` in the Render log and set `TRUST_PROXY_HOPS` to that number, or the rate limits count the wrong address.
 
 ## Limits and next steps
 
