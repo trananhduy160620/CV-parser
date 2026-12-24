@@ -29,6 +29,7 @@ export function parseContact(
     const withoutLinks = links.reduce((rest, link) => rest.replace(link, " "), withoutEmail);
     const phone = (withoutLinks.match(PHONE) ?? []).find(isPhone)?.trim() ?? "";
 
+    const profiles = linkTargets.filter((url) => PROFILE_URL.test(url));
     const nameLine = findName(header.length > 0 ? header : contactLines);
     let headline = "";
     let location = "";
@@ -45,12 +46,15 @@ export function parseContact(
         const pieces = line.parts
             .flatMap((part) => part.split(/\s+[|•·]\s+|\s*\|\s*/))
             .map((piece) => cleanPiece(piece, phone))
-            .filter(Boolean);
+            // A user name beside an icon is already part of a profile link.
+            .filter((piece) => piece && !profiles.some((url) => endsWithName(url, piece)));
         if (pieces.length === 0) continue;
 
         const place = pieces.find((piece) => looksLikeLocation(piece) || isAddress(line.text));
         if (place && !location) {
             location = place;
+            const others = pieces.filter((piece) => piece !== place);
+            if (others.length > 0) leftover.push({ ...line, text: others.join(" ") });
             continue;
         }
         // "name@mail.com, +34 600 000 000, Madrid": what stands beside contact details is a place.
@@ -85,11 +89,14 @@ export function parseContact(
             email,
             phone,
             location,
-            links: uniqueLinks([...links, ...linkTargets.filter((url) => PROFILE_URL.test(url))]),
+            links: uniqueLinks([...links, ...profiles]),
         },
         leftover: leftover.map((line) => line.text),
     };
 }
+
+const endsWithName = (url: string, name: string) =>
+    url.toLowerCase().replace(/\/$/, "").endsWith(`/${name.toLowerCase()}`);
 
 function isPhone(candidate: string): boolean {
     const digits = candidate.replace(/\D/g, "").length;

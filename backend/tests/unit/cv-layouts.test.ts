@@ -39,6 +39,35 @@ async function parseRows(rows: (Run[] | number)[]) {
 const heading = (text: string): Run[] => [{ text, x: 50, size: 13, bold: true }];
 const NAME: (Run[] | number)[] = [[{ text: "Robin Example", x: 240, size: 20, bold: true }], 14];
 
+describe("contact line", () => {
+    it("reads the suburb and state, and skips user names that belong to a link", async () => {
+        const { contact, other } = await parseRows([
+            ...NAME,
+            [{ text: "Web Developer", x: 250, size: 13 }],
+            12,
+            [
+                { text: "robin@example.com", x: 50 },
+                { text: "+61400000123", x: 180 },
+                { text: "Geelong, VIC", x: 280 },
+                {
+                    text: "robin-example-1",
+                    x: 370,
+                    link: "https://linkedin.com/in/robin-example-1",
+                },
+                { text: "robinexample", x: 480, link: "https://github.com/robinexample" },
+            ],
+            12,
+            heading("EDUCATION"),
+            [{ text: "Example University", x: 50 }],
+        ]);
+        expect(contact).toMatchObject({
+            location: "Geelong, VIC",
+            links: ["https://linkedin.com/in/robin-example-1", "https://github.com/robinexample"],
+        });
+        expect(other).toEqual([]);
+    });
+});
+
 describe("experience", () => {
     it("joins a wrapped item whose bullet is larger than its text", async () => {
         const { experience } = await parseRows([
