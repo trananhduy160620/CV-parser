@@ -1,0 +1,14 @@
+# Local Postgres for development. Production uses a free Neon database.
+services:
+    db:
+        image: postgres:17-alpine
+        environment:
+            POSTGRES_USER: cv
+            POSTGRES_PASSWORD: cv
+            POSTGRES_DB: cv_parser
+        ports:
+            - "127.0.0.1:5434:5432"
+        volumes:
+            - cv-parser-data:/var/lib/postgresql/data
+volumes:
+    cv-parser-data:
