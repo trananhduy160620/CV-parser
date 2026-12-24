@@ -25,8 +25,9 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      # Two proxies: the frontend host, which forwards /api, and Render.
+      # Render only. Add one when the frontend host forwards /api. Too high a number lets
+      # visitors fake their address and avoid the rate limits.
       - key: TRUST_PROXY_HOPS
-        value: '2'
+        value: '1'
       - key: LLM_API_KEY
         sync: false
