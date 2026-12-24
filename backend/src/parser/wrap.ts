@@ -21,7 +21,12 @@ export function joinWrappedLines(lines: PageLine[]): PageLine[] {
         if (target && above && continues(line, above, target, edges.get(line.column)!)) {
             // "github.com/my-" + "name" and "real-" + "time" keep their hyphen and need no space.
             const text = target.text + (/[\p{L}\d]-$/u.test(target.text) ? "" : " ") + line.text;
-            result[result.length - 1] = { ...target, text, parts: [text] };
+            result[result.length - 1] = {
+                ...target,
+                text,
+                parts: [text],
+                links: [...new Set([...target.links, ...line.links])],
+            };
         } else {
             result.push(line);
         }

@@ -39,11 +39,15 @@ function isPlace(text: string): boolean {
     );
 }
 
-/** "Hanoi", "District 1, Ho Chi Minh City", "Austin, TX". */
+/** "Hanoi", "District 1, Ho Chi Minh City", "Austin, TX", "Geelong, VIC". */
 export function looksLikeLocation(text: string): boolean {
     if (text.length > 120) return false;
     const last = text.split(/[,–-]/).at(-1) ?? "";
-    return isPlace(text) || isPlace(last) || /^[\p{Lu}][\p{L} .]+, [A-Z]{2}$/u.test(text);
+    return (
+        isPlace(text) ||
+        isPlace(last) ||
+        /^[\p{Lu}][\p{L} .]+, (?:[A-Z]{2}|VIC|NSW|QLD|TAS|ACT)$/u.test(text)
+    );
 }
 
 /** Separates a place at the end: "FPT Software, Hanoi, Vietnam". */
