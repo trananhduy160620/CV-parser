@@ -90,11 +90,28 @@ With `LLM_API_KEY` set, the text of each CV is sent to the provider. Google stat
 
 CI runs lint, type check and tests on every push and pull request. Render deploys `main` after those checks pass (`autoDeployTrigger` in `render.yaml`).
 
-1. Create a free Postgres database at [Neon](https://neon.tech) and copy its connection string.
-2. In Render, create a Blueprint from this repository and enter the variables it asks for.
-3. In GitHub, add a branch rule for `main` that requires a pull request and the `backend` check.
+1. In GitHub, add a branch rule for `main` that requires a pull request and the `backend` check.
+2. Create a free Postgres database at [Neon](https://neon.com), in a region close to Singapore, where the API runs. Copy the direct connection string, not the pooled one, because the API also applies the migrations and keeps its own small pool.
+3. In Render, create a Blueprint from the `main` branch and enter these values:
 
-**Cookies.** Browsers block cookies between unrelated sites, so the frontend host should forward `/api/*` to Render. Set `BETTER_AUTH_URL` and `CORS_ORIGINS` to the frontend's address.
+| Variable          | Value                                                                    |
+| ----------------- | ------------------------------------------------------------------------ |
+| `DATABASE_URL`    | The Neon connection string                                               |
+| `BETTER_AUTH_URL` | The address of the API, such as `https://cv-parser-api.onrender.com`     |
+| `CORS_ORIGINS`    | The same address, until there is a frontend                              |
+| `LLM_API_KEY`     | A Gemini key, or empty to use only the rules                             |
+
+4. Render may add letters to the address when the name is taken. In that case, correct both address values.
+5. Open `/api/health`, then run the API tests against the deployed address:
+
+```bash
+cd backend
+npm run test:api -- --env-var baseUrl=https://cv-parser-api.onrender.com
+```
+
+The free plan stops the API after 15 minutes without requests, and the next one then takes about a minute.
+
+**With a frontend.** Browsers block cookies between unrelated sites, so the frontend host should forward `/api/*` to Render. Set `BETTER_AUTH_URL` and `CORS_ORIGINS` to the frontend's address, and add one to `TRUST_PROXY_HOPS`.
 
 ## Limits and next steps
 
