@@ -6,6 +6,17 @@ const optionalText = z
     .optional()
     .transform((value) => value || undefined);
 
+const commaSeparated = (defaultValue: string) =>
+    z
+        .string()
+        .default(defaultValue)
+        .transform((value) =>
+            value
+                .split(",")
+                .map((item) => item.trim())
+                .filter(Boolean),
+        );
+
 const envSchema = z.object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().positive().default(4000),
@@ -15,20 +26,13 @@ const envSchema = z.object({
     DATABASE_URL: z.string().min(1),
     BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
     BETTER_AUTH_URL: z.url(),
-    CORS_ORIGINS: z
-        .string()
-        .default("http://localhost:3000")
-        .transform((value) =>
-            value
-                .split(",")
-                .map((origin) => origin.trim())
-                .filter(Boolean),
-        ),
+    CORS_ORIGINS: commaSeparated("http://localhost:3000"),
     /** Number of proxies in front of the app: 1 on Render, 2 when the frontend forwards /api. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
     LLM_API_KEY: optionalText,
     LLM_BASE_URL: z.url().default("https://generativelanguage.googleapis.com/v1beta/openai"),
-    LLM_MODEL: z.string().default("gemini-helium"),
+    /** Tried in this order. Free models are often overloaded, so one is not enough. */
+    LLM_MODELS: commaSeparated("gemini-4-hydrogen,gemini-helium"),
 });
 
 export type Env = z.infer<typeof envSchema>;
