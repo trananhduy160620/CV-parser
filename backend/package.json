@@ -21,16 +21,16 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/trananhduy160620/CV-parser-backend.git"
+        "url": "git+https://github.com/trananhduy160620/CV-parser.git"
     },
     "keywords": [],
     "author": "",
     "license": "ISC",
     "type": "module",
     "bugs": {
-        "url": "https://github.com/trananhduy160620/CV-parser-backend/issues"
+        "url": "https://github.com/trananhduy160620/CV-parser/issues"
     },
-    "homepage": "https://github.com/trananhduy160620/CV-parser-backend#readme",
+    "homepage": "https://github.com/trananhduy160620/CV-parser#readme",
     "dependencies": {
         "@better-auth/drizzle-adapter": "^1.7.30",
         "better-auth": "^1.7.30",
