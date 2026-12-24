@@ -1,5 +1,5 @@
 import { parseContact } from "./contact.js";
-import type { CvDraft } from "./draft.js";
+import { EXTRA_SECTION_TITLE, type CvDraft } from "./draft.js";
 import { splitEntries, type RawEntry } from "./entries.js";
 import type { ExtractedPdf } from "./extract-pdf.js";
 import type { PageLine } from "./layout.js";
@@ -32,7 +32,7 @@ export function parseWithRules({ lines, links }: ExtractedPdf): CvDraft {
     // Text under the name with no heading is usually the summary. Otherwise keep it visible.
     if (leftover.length > 0) {
         if (!draft.summary && leftover.join(" ").length > 80) draft.summary = leftover.join("\n");
-        else draft.other.push({ title: "Additional information", lines: leftover });
+        else draft.other.push({ title: EXTRA_SECTION_TITLE, lines: leftover });
     }
     return draft;
 }

@@ -73,7 +73,7 @@ Errors always look like `{ "error": { "code", "message", "details" } }`, with a 
 
 - **LLM first, rules as a fallback.** An LLM handles unusual layouts better, but a free tier has limits and can fail. Every upload therefore works without it.
 - **Two LLM models, 30 seconds at most.** In testing, the free Gemini models were often overloaded. The next model is tried when one fails, and each gets up to 20 seconds. After that, the rules take over.
-- **LLM output is not trusted.** It must match a Zod schema and contain at least 70% of the words in the CV, or the rules take over. An email or phone number that is not in the PDF is replaced by the one the rules found.
+- **LLM output is not trusted.** It must match a Zod schema and contain at least 70% of the words in the CV, or the rules take over. An email or phone number that is not in the PDF is replaced by the one the rules found. Lines the LLM left out are added under "Additional information".
 - **Confidence is measured, not asked for.** It combines missing fields, invalid values and the share of text that really appears in the PDF.
 - **Shape errors block saving, quality errors do not.** Autosave must not lose work because an email is half typed. Such problems come back as `issues` for inline messages.
 - **Anonymous sessions.** There is no sign-up form, but each CV still belongs to one visitor. The cost: clearing cookies loses access to it.

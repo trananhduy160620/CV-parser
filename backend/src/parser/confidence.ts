@@ -6,39 +6,13 @@ import {
 } from "../cv/cv.schema.js";
 import type { ParseReport } from "../cv/cv.schema.js";
 import { findIssues } from "../cv/cv.validation.js";
-import { fold } from "./text.js";
-
-/** Letters and digits only, so that spacing and punctuation do not affect a comparison. */
-const squash = (text: string) => fold(text).replace(/[^\p{L}\p{N}]/gu, "");
-
-/** Every text in a value, without ids, dates and flags, which are not copied from the CV. */
-function collectText(value: unknown, key = ""): string[] {
-    if (typeof value === "string") {
-        return ["id", "startDate", "endDate"].includes(key) || !value ? [] : [value];
-    }
-    if (Array.isArray(value)) return value.flatMap((item) => collectText(item));
-    if (value && typeof value === "object") {
-        return Object.entries(value).flatMap(([name, item]) => collectText(item, name));
-    }
-    return [];
-}
+import { collectText, squash } from "./coverage.js";
 
 /** Share of the texts in a section that really appear in the CV. Exposes invented content. */
 function groundedShare(section: unknown, squashedSource: string): number {
     const texts = collectText(section).flatMap((text) => text.split("\n"));
     if (texts.length === 0) return 1;
     return texts.filter((text) => squashedSource.includes(squash(text))).length / texts.length;
-}
-
-/** Share of the words of the CV that are present in the result. Exposes dropped content. */
-export function coverage(content: CvContent, sourceText: string): number {
-    const words = sourceText
-        .split(/\s+/)
-        .map(squash)
-        .filter((word) => word.length > 3);
-    if (words.length === 0) return 1;
-    const result = squash(collectText(content).join(" "));
-    return words.filter((word) => result.includes(word)).length / words.length;
 }
 
 const isEmpty = (value: unknown) => collectText(value).length === 0;

@@ -1,6 +1,7 @@
 import type { CvContent, ParseReport } from "../cv/cv.schema.js";
-import { assessConfidence, coverage } from "./confidence.js";
-import { finaliseDraft } from "./draft.js";
+import { assessConfidence } from "./confidence.js";
+import { coverage, findMissingLines } from "./coverage.js";
+import { EXTRA_SECTION_TITLE, finaliseDraft } from "./draft.js";
 import { extractPdf, type ExtractedPdf } from "./extract-pdf.js";
 import type { LlmParser } from "./llm.js";
 import { parseWithRules } from "./parse-with-rules.js";
@@ -46,12 +47,21 @@ async function tryLlm(
 ): Promise<CvContent | undefined> {
     if (!llm || text.length > MAX_LLM_CHARACTERS) return undefined;
     try {
-        const content = finaliseDraft(await llm(text));
+        const draft = await llm(text);
+        const content = finaliseDraft(draft);
         const covered = coverage(content, text);
         if (covered < MIN_COVERAGE) {
             throw new Error(`LLM result covers only ${Math.round(covered * 100)}% of the CV`);
         }
-        return withCheckedContact(content, extracted, source);
+        const checked = withCheckedContact(content, extracted, source);
+        const missing = findMissingLines(checked, extracted.lines);
+        if (missing.length === 0) return checked;
+
+        const extra = { title: EXTRA_SECTION_TITLE, lines: missing };
+        return {
+            ...checked,
+            other: finaliseDraft({ ...draft, other: [...draft.other, extra] }).other,
+        };
     } catch (error) {
         onLlmFailure?.(error);
         return undefined;
