@@ -2,6 +2,9 @@
 node_modules/
 .env
 
+# Real CVs for local accuracy checks. They hold personal data, so never commit them.
+/backend/private-cvs/
+
 # Required documents, even when a global gitignore excludes Markdown.
 !README.md
 !AI_USAGE.md

@@ -1,0 +1,123 @@
+# CV parser and editor
+
+[![CI](https://github.com/trananhduy160620/CV-parser/actions/workflows/ci.yml/badge.svg)](https://github.com/trananhduy160620/CV-parser/actions/workflows/ci.yml)
+
+Upload a PDF CV, review it as structured sections, edit it and export a clean new PDF.
+
+- **Live app:** _add the URL after the first deploy_
+- **Status:** the API in `backend/` is complete. The frontend is not built yet.
+
+## Setup
+
+You need Node 22.13 or later and Docker.
+
+```bash
+cd backend
+npm install
+cp .env.example .env        # then set BETTER_AUTH_SECRET: openssl rand -base64 32
+docker compose up -d        # local Postgres on port 5434
+npm run db:migrate
+npm run dev                 # http://localhost:4000/api/health
+```
+
+An LLM key is optional. Without one, the rule-based parser does all the work.
+
+| Command                                         | What it does                                             |
+| ----------------------------------------------- | -------------------------------------------------------- |
+| `npm run lint`, `npm run typecheck`             | ESLint and Prettier, TypeScript                          |
+| `npm run test:unit`, `npm run test:integration` | Tests. They need no database, key or network             |
+| `npm run test:api`                              | Runs the Postman collection against a running server     |
+| `npm run db:generate`                           | Creates a migration after a change in `src/db/schema.ts` |
+| `npm run fixtures`                              | Prints the sample CVs in `tests/fixtures` to PDF again   |
+
+## Architecture
+
+```
+PDF ─► extract-pdf ─► layout ─► wrap ─┬─► llm (optional) ────┬─► finaliseDraft ─► confidence ─► Postgres
+       text with      columns,  joined│                      │   Zod schema,
+       positions      reading   lines └─► parse-with-rules ──┘   ids, dates
+                      order               (fallback)
+```
+
+| Folder in `backend/src` | Responsibility                                                     |
+| ----------------------- | ------------------------------------------------------------------ |
+| `parser/`               | PDF to structured CV                                               |
+| `cv/`                   | CV schema, validation, database access and routes                  |
+| `export/`               | CV to PDF, using an embedded font with Vietnamese letters          |
+| `http/`                 | Errors, uploads, sessions and rate limits                          |
+| `db/`, `config/`        | Tables and connection, checked environment variables               |
+| `app.ts`, `server.ts`   | Builds the app from its dependencies, and starts it with real ones |
+
+### How the rules parser works
+
+1. **Layout.** A PDF stores text by position, not in reading order. `layout.ts` groups text into lines and looks for a second column. A column needs a section heading and a shared left edge, so right-aligned dates are not mistaken for one.
+2. **Wrapped lines.** `wrap.ts` joins a line to the one above when the next word would not have fitted there. Bullet characters are not enough, because many PDFs draw bullets as shapes.
+3. **Sections.** `headings.ts` lists English and Vietnamese titles, compared without accents, spaces or capitals.
+4. **Entries.** `entries.ts` finds where each job, degree or project starts, using dates, bold text, size and indentation. `vocabulary.ts` then tells a job title from a company.
+
+### API
+
+Errors always look like `{ "error": { "code", "message", "details" } }`, with a message written for the user.
+
+| Request                                   | Result                                                            |
+| ----------------------------------------- | ----------------------------------------------------------------- |
+| `POST /api/auth/sign-in/anonymous`        | Starts a session. Send `{}` as JSON                               |
+| `POST /api/cvs`                           | Parses the PDF in the form field `file` and saves the result      |
+| `GET /api/cvs`                            | Lists the visitor's CVs                                           |
+| `GET /api/cvs/:id`                        | Returns the content, issues to fix and confidence of each section |
+| `PUT /api/cvs/:id`                        | Replaces the content. Body: `{ "content": … }`                    |
+| `DELETE /api/cvs/:id`                     | Deletes the CV                                                    |
+| `GET /api/cvs/:id/export?lang=en` or `vi` | Returns the PDF. `lang` sets the language of the section titles   |
+
+## Key decisions and trade-offs
+
+- **LLM first, rules as a fallback.** An LLM handles unusual layouts better, but a free tier has limits and can fail. Every upload therefore works without it.
+- **Two LLM models, 30 seconds at most.** In testing, the free Gemini models were often overloaded. The next model is tried when one fails, and each gets up to 20 seconds. After that, the rules take over.
+- **LLM output is not trusted.** It must match a Zod schema and contain at least 70% of the words in the CV, or the rules take over. An email or phone number that is not in the PDF is replaced by the one the rules found. Lines the LLM left out are added under "Additional information".
+- **Confidence is measured, not asked for.** It combines missing fields, invalid values and the share of text that really appears in the PDF.
+- **Shape errors block saving, quality errors do not.** Autosave must not lose work because an email is half typed. Such problems come back as `issues` for inline messages.
+- **Anonymous sessions.** There is no sign-up form, but each CV still belongs to one visitor. The cost: clearing cookies loses access to it.
+- **One JSON column per CV.** A CV is always read and written as a whole. The cost: the database cannot easily search inside it.
+- **The uploaded PDF is not stored.** Only the extracted content is, because a CV is personal data.
+- **An export with characters the font cannot print fails with a clear message**, instead of printing empty boxes.
+- **Tests use PGlite**, which is Postgres running inside the test process, with the real migrations. They need no Docker.
+
+### Privacy
+
+With `LLM_API_KEY` set, the text of each CV is sent to the provider. Google states that it may use free-tier Gemini input to improve its products. Leave the key empty to keep all data on the server.
+
+## Deployment
+
+CI runs lint, type check and tests on every push and pull request. Render deploys `main` after those checks pass (`autoDeployTrigger` in `render.yaml`).
+
+1. In GitHub, add a branch rule for `main` that requires a pull request and the `backend` check.
+2. Create a free Postgres database at [Neon](https://neon.com), in a region close to Singapore, where the API runs. Copy the direct connection string, not the pooled one, because the API also applies the migrations and keeps its own small pool.
+3. In Render, create a Blueprint from the `main` branch and enter these values:
+
+| Variable          | Value                                                                    |
+| ----------------- | ------------------------------------------------------------------------ |
+| `DATABASE_URL`    | The Neon connection string                                               |
+| `BETTER_AUTH_URL` | The address of the API, such as `https://cv-parser-api.onrender.com`     |
+| `CORS_ORIGINS`    | The same address, until there is a frontend                              |
+| `LLM_API_KEY`     | A Gemini key, or empty to use only the rules                             |
+
+4. Render may add letters to the address when the name is taken. In that case, correct both address values.
+5. Open `/api/health`, then run the API tests against the deployed address:
+
+```bash
+cd backend
+npm run test:api -- --env-var baseUrl=https://cv-parser-api.onrender.com
+```
+
+The free plan stops the API after 15 minutes without requests, and the next one then takes about a minute.
+
+**With a frontend.** Browsers block cookies between unrelated sites, so the frontend host should forward `/api/*` to Render. Set `BETTER_AUTH_URL` and `CORS_ORIGINS` to the frontend's address, and add one to `TRUST_PROXY_HOPS`.
+
+## Limits and next steps
+
+- The rules do not handle three columns, and they only know the headings and places listed in `headings.ts` and `vocabulary.ts`.
+- The sample CVs are invented. Anonymised real ones from Word, Canva and LinkedIn would be a better test.
+- Scanned CVs are rejected. OCR could support them.
+- When two tabs edit the same CV, the last save wins. A version number would detect this.
+- Old anonymous CVs are never removed. A scheduled job should delete them.
+- Next: the frontend, DOCX upload and a second template.

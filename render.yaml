@@ -1,0 +1,33 @@
+# Render Blueprint for the API. Values marked "sync: false" are entered in the Render dashboard.
+services:
+  - type: web
+    name: cv-parser-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    # Deploys a commit on main only after its GitHub checks have passed.
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --include=dev && npm run build
+    # The free plan has no pre-deploy step, so the start command applies the migrations.
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      # Render only. Add one when the frontend host forwards /api. Too high a number lets
+      # visitors fake their address and avoid the rate limits.
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: LLM_API_KEY
+        sync: false
