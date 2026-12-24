@@ -145,3 +145,90 @@ describe("experience", () => {
         ]);
     });
 });
+
+describe("projects", () => {
+    it("splits projects with a bold name, a list of tools, a role line and links", async () => {
+        const project = (name: string, tools: string, role: string, links: string[]) => [
+            10,
+            [
+                { text: name, x: 50, bold: true },
+                { text: `| ${tools}`, x: 160, size: 9 },
+            ],
+            [
+                { text: `Role: ${role} ·`, x: 50, size: 9, bold: true },
+                ...links.map((link, index) => ({
+                    text: index === 0 ? "Web" : "API",
+                    x: 125 + index * 25,
+                    size: 9,
+                    link,
+                })),
+            ],
+            [
+                { text: "•", x: 60, size: 10 },
+                { text: "Designed the whole application.", x: 74, size: 9.5 },
+            ],
+        ];
+        const longTools =
+            "Next.js · Node.js · PostgreSQL · Redis · Docker · Terraform · Example University";
+        const { projects } = await parseRows([
+            ...NAME,
+            heading("PROJECTS"),
+            ...project("Garden Planner", "React · Node.js · Redis", "Solo", [
+                "https://github.com/robinexample/garden-web",
+                "https://github.com/robinexample/garden-api",
+            ]),
+            ...project("Tide – Boat Rental", longTools, "Tech Lead", ["https://tide.example.com"]),
+        ]);
+        expect(projects).toMatchObject([
+            {
+                name: "Garden Planner",
+                role: "Solo",
+                url: "https://github.com/robinexample/garden-web",
+                highlights: [
+                    "React · Node.js · Redis",
+                    "Designed the whole application.",
+                    "https://github.com/robinexample/garden-api",
+                ],
+            },
+            {
+                name: "Tide – Boat Rental",
+                role: "Tech Lead",
+                url: expect.stringContaining("https://tide.example.com") as string,
+                highlights: [longTools, "Designed the whole application."],
+            },
+        ]);
+    });
+});
+
+describe("education", () => {
+    it("separates degrees that each have one date and a school below", async () => {
+        const { education } = await parseRows([
+            ...NAME,
+            heading("EDUCATION"),
+            [
+                { text: "Bachelor of Science", x: 50, bold: true },
+                { text: "Expected Dec 2026", x: 450, bold: true },
+            ],
+            [{ text: "Example University · Geelong, VIC", x: 50, size: 9.5 }],
+            [
+                { text: "Associate Degree in Design", x: 50, bold: true },
+                { text: "Aug 2022", x: 480, bold: true },
+            ],
+            [{ text: "ABCD – University of Examples · Hanoi, Vietnam", x: 50, size: 9.5 }],
+        ]);
+        expect(education).toMatchObject([
+            {
+                degree: "Bachelor of Science",
+                school: "Example University",
+                location: "Geelong, VIC",
+                endDate: "2026-12",
+            },
+            {
+                degree: "Associate Degree in Design",
+                school: "ABCD – University of Examples",
+                location: "Hanoi, Vietnam",
+                endDate: "2022-08",
+            },
+        ]);
+    });
+});

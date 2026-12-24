@@ -51,8 +51,10 @@ function separateFields(fields: string[]): { fields: string[]; location: string 
             continue;
         }
         const split = splitTrailingLocation(field);
+        // A second, different place stays in the text, so that nothing is lost.
+        const isKnown = !location || location.includes(split.location);
         location ||= split.location;
-        rest.push(split.location ? split.text : field);
+        rest.push(split.location && isKnown ? split.text : field);
     }
     if (rest.length === 1 && rest[0]!.includes(", ")) {
         const [first = "", ...others] = rest[0]!.split(", ");
@@ -121,5 +123,39 @@ function toProject(entry: RawEntry): CvDraft["projects"][number] {
         .map((field) => field.replace(/\(\s*\)|[\s:–—-]+$/g, "").trim())
         .filter(Boolean);
     const body = inHeader ? entry.body : entry.body.filter((line) => line !== linkLine);
-    return { name, role: rest.join(" - "), url, ...period(entry), highlights: body };
+
+    const roleLine = body.find((line) => ROLE.test(line));
+    const [labelledRole = "", ...besideRole] = (ROLE.exec(roleLine ?? "")?.[1] ?? "").split(
+        /\s+[|·]\s+/,
+    );
+    // "React · Node.js · MongoDB" beside the name is what it was built with, not a role.
+    const isTools = (field: string) => field.split(/\s*[·•,]\s*/).length >= 3;
+    const tools = rest.filter((field) => labelledRole || isTools(field));
+    const role = labelledRole || rest.filter((field) => !isTools(field)).join(" - ");
+
+    const links = entry.links.filter(
+        (link) =>
+            !link.startsWith("mailto:") && !sameUrl(link, url) && !body.join(" ").includes(link),
+    );
+    // Words such as "GitHub" that only carry a link are replaced by that link.
+    const kept = entry.links.length > 0 ? [] : besideRole;
+    const mainUrl = url || (links.shift() ?? "");
+    return {
+        name,
+        role,
+        url: mainUrl,
+        ...period(entry),
+        highlights: [
+            ...tools,
+            ...body.flatMap((line) => (line === roleLine ? kept : [line])),
+            ...links,
+        ],
+    };
+}
+
+const ROLE = /^(?:role|vai trò|vị trí)\s*:\s*(.+)$/i;
+
+function sameUrl(a: string, b: string): boolean {
+    const key = (url: string) => url.toLowerCase().replace(/^https?:\/\/|^www\.|\/$/g, "");
+    return key(a) === key(b);
 }

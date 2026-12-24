@@ -1,7 +1,7 @@
 import { findDates, type DateMatch, type Period } from "./dates.js";
 import type { PageLine } from "./layout.js";
 import { isBullet, stripBullet } from "./text.js";
-import { looksLikeLocation, looksLikeSchool } from "./vocabulary.js";
+import { looksLikeDegree, looksLikeLocation, looksLikeSchool } from "./vocabulary.js";
 
 export type EntryKind = "experience" | "education" | "projects";
 
@@ -10,6 +10,8 @@ export interface RawEntry extends Period {
     fields: string[];
     /** Bullets and paragraphs. */
     body: string[];
+    /** Targets of the clickable links in the entry. */
+    links: string[];
 }
 
 interface Row {
@@ -25,6 +27,8 @@ interface Block {
 
 const LABEL = /^[^:]{2,40}:(\s|$)/;
 const MAX_HEADER_LENGTH = 110;
+/** For a bold name with a list behind it, such as the tools used in a project. */
+const MAX_NAMED_HEADER_LENGTH = 160;
 
 /**
  * Splits the lines of a section into entries. A CV has no markers for where a job starts,
@@ -72,7 +76,7 @@ export function splitEntries(lines: PageLine[], kind: EntryKind): RawEntry[] {
         }
     });
 
-    return blocks.map(toEntry);
+    return blocks.map((block) => toEntry(block, kind));
 }
 
 /** List items have a bullet, or are indented when the PDF draws its bullets as shapes. */
@@ -109,7 +113,11 @@ function headingDates(line: PageLine): DateMatch | undefined {
 
 function isStrongHeading(row: Row, bodySize: number, kind: EntryKind): boolean {
     if (row.dates) return true;
-    if (LABEL.test(row.line.text) || row.line.text.length > MAX_HEADER_LENGTH) return false;
+    const { text, startsBold, gapBefore } = row.line;
+    if (LABEL.test(text)) return false;
+    if (startsBold && gapBefore && text.length <= MAX_NAMED_HEADER_LENGTH && !/[.;:,]$/.test(text))
+        return true;
+    if (text.length > MAX_HEADER_LENGTH) return false;
     if (kind === "education" && looksLikeSchool(row.line.text)) return true;
     return row.line.bold || row.line.size > bodySize * 1.04;
 }
@@ -129,7 +137,8 @@ function acceptsPlainLine(block: Block, kind: EntryKind): boolean {
 }
 
 function countFields(rows: Row[]): number {
-    return rows.flatMap(rowFields).filter((field) => !looksLikeLocation(field)).length;
+    return rows.flatMap((row) => rowFields(row)).filter((field) => !looksLikeLocation(field))
+        .length;
 }
 
 /**
@@ -146,6 +155,8 @@ function pullHeadingLines(block: Block, dateRow: Row): Row[] {
     while (pulled.length < 2 && source.length > Math.max(dateIndex + 1, 0)) {
         const last = source.at(-1)!;
         if (last.type !== "plain" || !isShort(last)) break;
+        // Below a bold degree with its own date, plain text belongs to the degree above.
+        if (dateRow.line.bold && !last.line.bold) break;
         pulled.unshift(last);
         source.pop();
         if (last.line.gapBefore || countFields([...pulled, dateRow]) >= 2) break;
@@ -157,22 +168,34 @@ function isShort({ line }: Row): boolean {
     return line.text.length <= 90 && !/[.;:,]$/.test(line.text) && !LABEL.test(line.text);
 }
 
-function rowFields(row: Row): string[] {
-    const text = row.dates ? row.dates.rest : row.line.parts.join("\t");
-    return stripBullet(text)
-        .split(/\t|\s+[|•·–—-]\s+|\s*\|\s*|\s+@\s+|\s+(?:at|tại)\s+/)
+const SEPARATOR = /\t|\s+[|•·–—-]\s+|\s*\|\s*|\s+@\s+|\s+(?:at|tại)\s+/;
+/** "UNSW – School of Physics": a short name in front of the school. */
+const SCHOOL_PREFIX = /^([A-Z][A-Z-]{2,9})\s+[–—-]\s+(.+)$/;
+
+function rowFields(row: Row, kind?: EntryKind): string[] {
+    const text = stripBullet(row.dates ? row.dates.rest : row.line.parts.join("\t"));
+    // "Shop App – Online Store | React · Node.js": the bar is the main separator.
+    const separator = kind === "projects" && text.includes("|") ? /\t|\s*\|\s*/ : SEPARATOR;
+    return text
+        .split(kind === "education" ? /\t|\s+[|•·]\s+|\s*\|\s*/ : separator)
+        .flatMap((field) => {
+            const [, prefix = "", school = ""] = SCHOOL_PREFIX.exec(field) ?? [];
+            const isOneName = looksLikeSchool(school) && !looksLikeDegree(prefix);
+            return kind === "education" && !isOneName ? field.split(SEPARATOR) : [field];
+        })
         .map((field) => field.replace(/^[\s,–—-]+|[\s,–—-]+$/g, ""))
         .filter(Boolean);
 }
 
-function toEntry({ header, body }: Block): RawEntry {
+function toEntry({ header, body }: Block, kind: EntryKind): RawEntry {
     const dates = header.find((row) => row.dates)?.dates;
     return {
-        fields: header.flatMap(rowFields),
+        fields: header.flatMap((row) => rowFields(row, kind)),
         startDate: dates?.startDate ?? "",
         endDate: dates?.endDate ?? "",
         isCurrent: dates?.isCurrent ?? false,
         body: bodyText(body),
+        links: [...new Set([...header, ...body].flatMap((row) => row.line.links))],
     };
 }
 

@@ -36,7 +36,10 @@ const RANGE = new RegExp(
     "iu",
 );
 const SINCE = new RegExp(`${START}(?:since|from|từ)\\s+(${POINT})${END}`, "iu");
-const SINGLE = new RegExp(`${START}(${POINT})${END}`, "iu");
+/** "Expected Dec 2026": the word belongs to the date, not to the degree. */
+const GRADUATION =
+    "(?:(?:expected|graduating|graduated|graduation|dự\\s+kiến|tốt\\s+nghiệp)[\\s:]+){0,2}(?:in\\s+)?";
+const SINGLE = new RegExp(`${START}${GRADUATION}(${POINT})${END}`, "iu");
 /** "2 yrs 3 mos", which LinkedIn prints after a range. */
 const DURATION =
     /[(·,]?\s*\d+\s*(?:years?|yrs?|năm)(?:\s*\d+\s*(?:months?|mos?|tháng))?\s*\)?|[(·,]?\s*\d+\s*(?:months?|mos?|tháng)\s*\)?/giu;
@@ -90,7 +93,7 @@ export function findDates(text: string): DateMatch | undefined {
     if (!single) return undefined;
     return {
         startDate: "",
-        endDate: toIsoDate(single[0]),
+        endDate: toIsoDate(single[1] ?? ""),
         isCurrent: false,
         rest: removeMatch(text, single[0]),
         isRange: false,
