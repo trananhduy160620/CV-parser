@@ -1,0 +1,227 @@
+{
+    "info": {
+        "name": "CV Parser API",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "description": "Runs the whole flow against a running server. Run the requests in order."
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:4000"
+        },
+        {
+            "key": "cvId",
+            "value": ""
+        },
+        {
+            "key": "content",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "Health",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));"]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/health"
+            }
+        },
+        {
+            "name": "List CVs without a session",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": ["pm.test('status 401', () => pm.response.to.have.status(401));"]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/cvs"
+            }
+        },
+        {
+            "name": "Start an anonymous session",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));"]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/auth/sign-in/anonymous",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "name": "Upload a CV",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status 201', () => pm.response.to.have.status(201));",
+                            "const { cv } = pm.response.json();",
+                            "pm.test('found the name', () => pm.expect(cv.content.contact.fullName).to.eql('Trần Thị Mỹ Duyên'));",
+                            "pm.collectionVariables.set('cvId', cv.id);",
+                            "cv.content.contact.headline = 'Kỹ sư Frontend';",
+                            "pm.collectionVariables.set('content', JSON.stringify(cv.content));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/cvs",
+                "body": {
+                    "mode": "formdata",
+                    "formdata": [
+                        {
+                            "key": "file",
+                            "type": "file",
+                            "src": "tests/fixtures/vietnamese.pdf"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Upload a file that is not a PDF",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": ["pm.test('status 415', () => pm.response.to.have.status(415));"]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/cvs",
+                "body": {
+                    "mode": "formdata",
+                    "formdata": [
+                        {
+                            "key": "file",
+                            "type": "file",
+                            "src": "package.json"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Save an edit",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));"]
+                    }
+                }
+            ],
+            "request": {
+                "method": "PUT",
+                "header": [],
+                "url": "{{baseUrl}}/api/cvs/{{cvId}}",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{ \"content\": {{content}} }",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "name": "Load the CV again",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status 200', () => pm.response.to.have.status(200));",
+                            "pm.test('kept the edit', () => pm.expect(pm.response.json().cv.content.contact.headline).to.eql('Kỹ sư Frontend'));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/cvs/{{cvId}}"
+            }
+        },
+        {
+            "name": "Export as PDF",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('status 200', () => pm.response.to.have.status(200));",
+                            "pm.test('is a PDF', () => pm.expect(pm.response.headers.get('Content-Type')).to.eql('application/pdf'));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/cvs/{{cvId}}/export?lang=vi"
+            }
+        },
+        {
+            "name": "Delete the CV",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": ["pm.test('status 204', () => pm.response.to.have.status(204));"]
+                    }
+                }
+            ],
+            "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{baseUrl}}/api/cvs/{{cvId}}"
+            }
+        }
+    ]
+}
