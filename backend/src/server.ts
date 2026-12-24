@@ -19,7 +19,8 @@ const llm = env.LLM_API_KEY
     ? createLlmParser({
           apiKey: env.LLM_API_KEY,
           baseUrl: env.LLM_BASE_URL,
-          model: env.LLM_MODEL,
+          models: env.LLM_MODELS,
+          onModelFailure: (model, reason) => logger.warn({ model, reason }, "LLM model failed"),
       })
     : undefined;
 
@@ -33,7 +34,10 @@ const app = createApp({
 });
 
 const server = app.listen(env.PORT, () => {
-    logger.info({ port: env.PORT, parser: llm ? env.LLM_MODEL : "rules" }, "API started");
+    logger.info(
+        { port: env.PORT, parser: llm ? env.LLM_MODELS.join(", ") : "rules" },
+        "API started",
+    );
 });
 
 process.on("SIGTERM", () => {

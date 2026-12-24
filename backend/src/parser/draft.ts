@@ -51,6 +51,9 @@ export const cvDraftSchema = z.object({
     other: z.array(z.object({ title: z.string(), lines: z.array(z.string()) })),
 });
 
+/** Title for text that belongs to no section, so that the user still sees it. */
+export const EXTRA_SECTION_TITLE = "Additional information";
+
 export type CvDraft = z.infer<typeof cvDraftSchema>;
 
 const short = (text: string) => cleanText(text).trim().slice(0, 500);

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { extractPdf } from "../../src/parser/extract-pdf.js";
 import { parseCv } from "../../src/parser/parse-cv.js";
+import { parseWithRules } from "../../src/parser/parse-with-rules.js";
 import {
     createPdf,
     createScannedPdf,
@@ -157,6 +159,31 @@ describe("LLM result", () => {
         expect(content.experience[0]!.company).toBe("Công ty Cổ phần Biển Xanh");
         expect(llm).toHaveBeenCalledWith(expect.stringContaining("Biển Xanh"));
     });
+
+    it("keeps a line that the LLM left out", async () => {
+        const sample = readFixture("vietnamese");
+        const answer = parseWithRules(await extractPdf(sample));
+        answer.other = answer.other.filter((section) => section.title !== "Additional information");
+
+        const { content, report } = await parseCv(sample, { llm: async () => answer });
+        expect(report.source).toBe("llm");
+        expect(content.other.at(-1)).toMatchObject({
+            title: "Additional information",
+            lines: ["Ngày sinh: 15/08/1998"],
+        });
+    });
+
+    it.each(["single-column-en", "two-column-en"] as const)(
+        "adds nothing when the answer for %s is complete",
+        async (name) => {
+            const answer = parseWithRules(await extractPdf(readFixture(name)));
+            const { content, report } = await parseCv(readFixture(name), {
+                llm: async () => answer,
+            });
+            expect(report.source).toBe("llm");
+            expect(content.other).toHaveLength(answer.other.length);
+        },
+    );
 
     it("never introduces an email or phone number that is not in the PDF", async () => {
         const answer = structuredClone(vietnameseCv);
