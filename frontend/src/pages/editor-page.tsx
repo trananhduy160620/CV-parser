@@ -44,9 +44,10 @@ function Skeleton() {
     return (
         <div role="status">
             <span className="sr-only">Loading your CV</span>
-            <div className="mt-12 grid gap-6 motion-safe:animate-pulse md:grid-cols-[14rem_minmax(0,1fr)]">
+            <div className="mt-12 grid gap-6 motion-safe:animate-pulse md:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="h-48 rounded-md bg-line/60 md:h-80" />
                 <div className="h-96 rounded-2xl bg-line/60" />
+                <div className="hidden h-96 rounded-sm bg-line/60 xl:block" />
             </div>
         </div>
     );
