@@ -23,7 +23,7 @@ export function SectionList({ current, onSelect, markOf }: Props) {
                                 type="button"
                                 aria-current={isCurrent ? "true" : undefined}
                                 onClick={() => onSelect(name)}
-                                className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left ${
+                                className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left sm:px-3 ${
                                     isCurrent
                                         ? "bg-accent font-semibold text-white"
                                         : "hover:bg-line/60"
