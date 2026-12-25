@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+    --color-page: #f6f8f8;
+    --color-ink: #15211f;
+    --color-muted: #4b5a57;
+    --color-line: #d5dedc;
+    --color-accent: #0f766e;
+    --color-accent-strong: #115e59;
+    --color-danger: #b42318;
+}
+
+@layer base {
+    body {
+        @apply bg-page text-ink;
+    }
+
+    /* One visible focus style for everything that the keyboard can reach. */
+    :focus-visible {
+        outline: 3px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+}

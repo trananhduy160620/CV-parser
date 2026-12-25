@@ -1,0 +1,23 @@
+import { Route, Routes } from "react-router";
+import { SessionNotice } from "./layout/session-notice";
+import { EditorPage } from "./pages/editor-page";
+import { ExportPage } from "./pages/export-page";
+import { NotFoundPage } from "./pages/not-found-page";
+import { UploadPage } from "./pages/upload-page";
+import { useSession } from "./session/use-session";
+
+export function App() {
+    const { state, retry } = useSession();
+
+    return (
+        <>
+            <Routes>
+                <Route path="/" element={<UploadPage />} />
+                <Route path="/cvs/:id" element={<EditorPage />} />
+                <Route path="/cvs/:id/export" element={<ExportPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+            <SessionNotice state={state} onRetry={retry} />
+        </>
+    );
+}
