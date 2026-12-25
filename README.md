@@ -5,11 +5,11 @@
 Upload a PDF CV, review it as structured sections, edit it and export a clean new PDF.
 
 - **Live API:** [cv-parser-api-pbwc.onrender.com](https://cv-parser-api-pbwc.onrender.com/api/health). The first request can take about a minute, because the free plan stops the API when it is idle.
-- **Status:** the API in `backend/` is complete. The frontend is not built yet.
+- **Status:** the API in `backend/` is complete. The web app in `frontend/` runs locally: you can upload a CV, edit it with a live preview and export it. It is not deployed yet.
 
 ## Setup
 
-You need Node 22.13 or later and Docker.
+You need Node 24.15 or later and Docker.
 
 ```bash
 cd backend
@@ -20,7 +20,19 @@ npm run db:migrate
 npm run dev                 # http://localhost:4000/api/health
 ```
 
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev                 # http://localhost:5173
+```
+
+The web app sends `/api` requests to `http://localhost:4000`. Set `API_URL` to use another address.
+
 An LLM key is optional. Without one, the rule-based parser does all the work.
+
+These commands run in `backend/`. In `frontend/`, use `npm run lint`, `npm run typecheck` and `npm test`.
 
 | Command                                         | What it does                                             |
 | ----------------------------------------------- | -------------------------------------------------------- |
@@ -47,6 +59,18 @@ PDF ─► extract-pdf ─► layout ─► wrap ─┬─► llm (optional) ─
 | `http/`                 | Errors, uploads, sessions and rate limits                          |
 | `db/`, `config/`        | Tables and connection, checked environment variables               |
 | `app.ts`, `server.ts`   | Builds the app from its dependencies, and starts it with real ones |
+
+| Folder in `frontend/src` | Responsibility                                                  |
+| ------------------------ | --------------------------------------------------------------- |
+| `api/`                   | Requests to the API, its errors and the anonymous sign-in       |
+| `session/`               | State of the connection: connecting, waking up, ready or failed |
+| `upload/`                | File checks, upload progress, drop area and saved CVs           |
+| `editor/`                | Autosave, section list and one form per section                 |
+| `export/`                | The finished PDF, its language and the problems that are left   |
+| `preview/`               | The CV drawn like the PDF, updated on every key                 |
+| `ui/`                    | Form fields and buttons that the forms share                    |
+| `layout/`                | Header, step indicator and connection messages                  |
+| `pages/`                 | One file per page: upload, edit and export                      |
 
 ### How the rules parser works
 
@@ -80,6 +104,13 @@ Errors always look like `{ "error": { "code", "message", "details" } }`, with a 
 - **One JSON column per CV.** A CV is always read and written as a whole. The cost: the database cannot easily search inside it.
 - **The uploaded PDF is not stored.** Only the extracted content is, because a CV is personal data.
 - **An export with characters the font cannot print fails with a clear message**, instead of printing empty boxes.
+- **React with Vite, not Next.js.** Express already does the server work, and every page belongs to one visitor, so rendering on a server would add little.
+- **Autosave sends the whole CV, one save at a time.** Changes are saved 0.8 seconds after the last key, and a newer change waits for the running save, so an old version never overwrites a new one.
+- **The API is the only place that validates.** Every save returns the problems that are left, and the forms show them. The cost: a message appears about a second after typing, not immediately.
+- **The preview is drawn in the browser, not by the API.** It changes on every key and needs no requests. The cost: the template exists twice, in `render-pdf.ts` and `cv-preview.tsx`. It also wraps text to fit the screen and does not show page breaks.
+- **The export page shows the real PDF on a computer and the preview on a phone.** Phone browsers cannot show a whole PDF inside a page. The download is the same file everywhere.
+- **Contact links show a name, not an address.** "GitHub" opens the profile in the form, the preview and the PDF. The name comes from the address, so it is not stored. The cost: a printed CV no longer shows the address, and the name cannot be changed.
+- **The browser talks to one address.** The frontend host forwards `/api` to the API, so the session cookie also works in browsers that block third-party cookies.
 - **Tests use PGlite**, which is Postgres running inside the test process, with the real migrations. They need no Docker.
 
 ### Privacy
@@ -90,16 +121,16 @@ With `LLM_API_KEY` set, the text of each CV is sent to the provider. Google stat
 
 CI runs lint, type check and tests on every push and pull request. Render deploys `main` after those checks pass (`autoDeployTrigger` in `render.yaml`).
 
-1. In GitHub, add a branch rule for `main` that requires a pull request and the `backend` check.
+1. In GitHub, add a branch rule for `main` that requires a pull request and the `backend` and `frontend` checks.
 2. Create a free Postgres database at [Neon](https://neon.com), in a region close to Singapore, where the API runs. Copy the direct connection string, not the pooled one, because the API also applies the migrations and keeps its own small pool.
 3. In Render, create a Blueprint from the `main` branch and enter these values:
 
-| Variable          | Value                                                                    |
-| ----------------- | ------------------------------------------------------------------------ |
-| `DATABASE_URL`    | The Neon connection string                                               |
+| Variable          | Value                                                                     |
+| ----------------- | ------------------------------------------------------------------------- |
+| `DATABASE_URL`    | The Neon connection string                                                |
 | `BETTER_AUTH_URL` | The address of the API, such as `https://cv-parser-api-pbwc.onrender.com` |
-| `CORS_ORIGINS`    | The same address, until there is a frontend                              |
-| `LLM_API_KEY`     | A Gemini key, or empty to use only the rules                             |
+| `CORS_ORIGINS`    | The same address, until the web app is deployed                           |
+| `LLM_API_KEY`     | A Gemini key, or empty to use only the rules                              |
 
 4. Render adds letters to the address when the name is taken. Copy the real address from the top of the service page and correct both address values. Without the letters, the address can belong to someone else's app.
 5. Open `/api/health`, then run the API tests against the deployed address:
@@ -111,7 +142,16 @@ npm run test:api -- --env-var baseUrl=https://cv-parser-api-pbwc.onrender.com
 
 The free plan stops the API after 15 minutes without requests, and the next one then takes about a minute.
 
-**With a frontend.** Browsers block cookies between unrelated sites, so the frontend host should forward `/api/*` to Render. Set `BETTER_AUTH_URL` and `CORS_ORIGINS` to the frontend's address. Then count the addresses in `x-forwarded-for` in the Render log and set `TRUST_PROXY_HOPS` to that number, or the rate limits count the wrong address.
+### Web app
+
+The web app runs on [Vercel](https://vercel.com). `frontend/vercel.json` forwards `/api` to Render, because browsers block cookies between unrelated sites, and sends every other address to `index.html`, where React Router picks the page.
+
+1. Merge the frontend into `main`, because Vercel builds the live site from that branch.
+2. In Vercel, import the repository and set **Root Directory** to `frontend`. It needs no environment variables.
+3. In Render, set `BETTER_AUTH_URL` and `CORS_ORIGINS` to the Vercel address, without a slash at the end. Sign-in is refused from any other address, so Vercel's preview deployments cannot sign in.
+4. Vercel is one more proxy. Count the addresses in `x-forwarded-for` in the Render log and set `TRUST_PROXY_HOPS` in `render.yaml` to that number, or the rate limits count the wrong address.
+
+Vercel builds each push to `main` without waiting for CI. The branch rule keeps untested code out, because it requires the checks before a merge.
 
 ## Limits and next steps
 
@@ -120,4 +160,4 @@ The free plan stops the API after 15 minutes without requests, and the next one 
 - Scanned CVs are rejected. OCR could support them.
 - When two tabs edit the same CV, the last save wins. A version number would detect this.
 - Old anonymous CVs are never removed. A scheduled job should delete them.
-- Next: the frontend, DOCX upload and a second template.
+- Next: deploying the frontend, DOCX upload and a second template.
