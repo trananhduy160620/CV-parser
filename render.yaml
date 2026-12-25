@@ -25,10 +25,10 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      # Render has three proxies: each request arrives with three addresses in X-Forwarded-For.
-      # A lower number counts Render's proxies instead of visitors in the rate limits. A higher
-      # one lets visitors fake their address. Count again when a frontend host forwards /api.
+      # A visitor's request passes Vercel and then three proxies of Render. A lower number counts
+      # those servers instead of visitors in the rate limits. A higher one lets visitors fake
+      # their address. Count again when the hosting changes.
       - key: TRUST_PROXY_HOPS
-        value: '3'
+        value: '4'
       - key: LLM_API_KEY
         sync: false

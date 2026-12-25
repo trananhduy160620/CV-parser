@@ -2,12 +2,12 @@ import { useNavigate } from "react-router";
 import { Page } from "../layout/page";
 import { DropArea } from "../upload/drop-area";
 import { SavedCvs } from "../upload/saved-cvs";
-import { useUpload } from "../upload/use-upload";
+import { isBusy, useUpload } from "../upload/use-upload";
 
 /** `isConnected` is false until the visitor has a session. A file can be chosen before that. */
 export function UploadPage({ isConnected }: { isConnected: boolean }) {
     const navigate = useNavigate();
-    const { state, start } = useUpload((id) => navigate(`/cvs/${id}`));
+    const { state, start, cancel } = useUpload((id) => navigate(`/cvs/${id}`));
 
     return (
         <Page step="Upload">
@@ -21,9 +21,10 @@ export function UploadPage({ isConnected }: { isConnected: boolean }) {
                     </p>
                 </div>
                 <div className="mt-8">
-                    <DropArea state={state} onFiles={start} />
+                    <DropArea state={state} onFiles={start} onCancel={cancel} />
                 </div>
-                {isConnected && <SavedCvs />}
+                {/* Opening another CV would stop the upload, so do not offer it meanwhile. */}
+                <div hidden={isBusy(state)}>{isConnected && <SavedCvs />}</div>
             </div>
         </Page>
     );

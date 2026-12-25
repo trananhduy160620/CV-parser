@@ -4,12 +4,15 @@ import { uploadCv } from "../api/cvs";
 import { ensureSession } from "../api/session";
 import { findFileProblem } from "./file";
 
-export type UploadState =
-    | { step: "idle" }
+export type BusyState =
+    | { step: "connecting"; file: File }
     /** `share` goes from 0 to 1. */
     | { step: "sending"; file: File; share: number }
-    | { step: "reading"; file: File }
-    | { step: "failed"; message: string };
+    | { step: "reading"; file: File };
+
+export type UploadState = { step: "idle" } | BusyState | { step: "failed"; message: string };
+
+export const isBusy = (state: UploadState): state is BusyState => "file" in state;
 
 /** Checks and sends one PDF. `onDone` receives the id of the saved CV. */
 export function useUpload(onDone: (id: string) => void) {
@@ -32,11 +35,13 @@ export function useUpload(onDone: (id: string) => void) {
         const controller = new AbortController();
         running.current = controller;
         const { signal } = controller;
-        setState({ step: "sending", file, share: 0 });
+        setState({ step: "connecting", file });
 
         try {
             // The server may still be starting up when the visitor chooses a file.
             await ensureSession();
+            signal.throwIfAborted();
+            setState({ step: "sending", file, share: 0 });
             const { id } = await uploadCv(file, {
                 signal,
                 onProgress: (share) =>
@@ -50,5 +55,10 @@ export function useUpload(onDone: (id: string) => void) {
         }
     }
 
-    return { state, start };
+    function cancel() {
+        running.current?.abort();
+        setState({ step: "idle" });
+    }
+
+    return { state, start, cancel };
 }

@@ -4,8 +4,8 @@
 
 Upload a PDF CV, review it as structured sections, edit it and export a clean new PDF.
 
-- **Live API:** [cv-parser-api-pbwc.onrender.com](https://cv-parser-api-pbwc.onrender.com/api/health). The first request can take about a minute, because the free plan stops the API when it is idle.
-- **Status:** the API in `backend/` is complete. The web app in `frontend/` runs locally: you can upload a CV, edit it with a live preview and export it. It is not deployed yet.
+- **Live app:** [cv-parser-frontend-iota.vercel.app](https://cv-parser-frontend-iota.vercel.app). The first visit can take about a minute, because the free plan stops the API when it is idle.
+- **API:** [cv-parser-api-pbwc.onrender.com](https://cv-parser-api-pbwc.onrender.com/api/health)
 
 ## Setup
 
@@ -149,7 +149,7 @@ The web app runs on [Vercel](https://vercel.com). `frontend/vercel.json` forward
 1. Merge the frontend into `main`, because Vercel builds the live site from that branch.
 2. In Vercel, import the repository and set **Root Directory** to `frontend`. It needs no environment variables.
 3. In Render, set `BETTER_AUTH_URL` and `CORS_ORIGINS` to the Vercel address, without a slash at the end. Sign-in is refused from any other address, so Vercel's preview deployments cannot sign in.
-4. Vercel is one more proxy. Count the addresses in `x-forwarded-for` in the Render log and set `TRUST_PROXY_HOPS` in `render.yaml` to that number, or the rate limits count the wrong address.
+4. `TRUST_PROXY_HOPS` in `render.yaml` is 4: Vercel and three proxies of Render. To check it, send two sign-in requests from one computer: `pk` in the `ratelimit-policy` header must stay the same. The cost: someone who calls the Render address directly can fake their address and avoid the sign-in limit. Uploads are limited per session.
 
 Vercel builds each push to `main` without waiting for CI. The branch rule keeps untested code out, because it requires the checks before a merge.
 
@@ -160,4 +160,4 @@ Vercel builds each push to `main` without waiting for CI. The branch rule keeps 
 - Scanned CVs are rejected. OCR could support them.
 - When two tabs edit the same CV, the last save wins. A version number would detect this.
 - Old anonymous CVs are never removed. A scheduled job should delete them.
-- Next: deploying the frontend, DOCX upload and a second template.
+- Next: DOCX upload and a second template.

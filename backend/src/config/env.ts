@@ -27,7 +27,7 @@ const envSchema = z.object({
     BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
     BETTER_AUTH_URL: z.url(),
     CORS_ORIGINS: commaSeparated("http://localhost:3000"),
-    /** Number of proxies in front of the app. On Render it is 3, see render.yaml. */
+    /** Number of proxies in front of the app. The live site has 4, see render.yaml. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
     LLM_API_KEY: optionalText,
     LLM_BASE_URL: z.url().default("https://generativelanguage.googleapis.com/v1beta/openai"),
