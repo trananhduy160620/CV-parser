@@ -5,11 +5,11 @@
 Upload a PDF CV, review it as structured sections, edit it and export a clean new PDF.
 
 - **Live API:** [cv-parser-api-pbwc.onrender.com](https://cv-parser-api-pbwc.onrender.com/api/health). The first request can take about a minute, because the free plan stops the API when it is idle.
-- **Status:** the API in `backend/` is complete. The frontend is not built yet.
+- **Status:** the API in `backend/` is complete. The web app in `frontend/` is being built: its pages, session and connection messages exist, but upload, editor and export do not yet.
 
 ## Setup
 
-You need Node 22.13 or later and Docker.
+You need Node 24.15 or later and Docker.
 
 ```bash
 cd backend
@@ -20,7 +20,19 @@ npm run db:migrate
 npm run dev                 # http://localhost:4000/api/health
 ```
 
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev                 # http://localhost:5173
+```
+
+The web app sends `/api` requests to `http://localhost:4000`. Set `API_URL` to use another address.
+
 An LLM key is optional. Without one, the rule-based parser does all the work.
+
+These commands run in `backend/`. In `frontend/`, use `npm run lint`, `npm run typecheck` and `npm test`.
 
 | Command                                         | What it does                                             |
 | ----------------------------------------------- | -------------------------------------------------------- |
@@ -47,6 +59,13 @@ PDF ─► extract-pdf ─► layout ─► wrap ─┬─► llm (optional) ─
 | `http/`                 | Errors, uploads, sessions and rate limits                          |
 | `db/`, `config/`        | Tables and connection, checked environment variables               |
 | `app.ts`, `server.ts`   | Builds the app from its dependencies, and starts it with real ones |
+
+| Folder in `frontend/src` | Responsibility                                                  |
+| ------------------------ | --------------------------------------------------------------- |
+| `api/`                   | Requests to the API, its errors and the anonymous sign-in       |
+| `session/`               | State of the connection: connecting, waking up, ready or failed |
+| `layout/`                | Header, step indicator and connection messages                  |
+| `pages/`                 | One file per page: upload, edit and export                      |
 
 ### How the rules parser works
 
@@ -80,6 +99,8 @@ Errors always look like `{ "error": { "code", "message", "details" } }`, with a 
 - **One JSON column per CV.** A CV is always read and written as a whole. The cost: the database cannot easily search inside it.
 - **The uploaded PDF is not stored.** Only the extracted content is, because a CV is personal data.
 - **An export with characters the font cannot print fails with a clear message**, instead of printing empty boxes.
+- **React with Vite, not Next.js.** Express already does the server work, and every page belongs to one visitor, so rendering on a server would add little.
+- **The browser talks to one address.** The frontend host forwards `/api` to the API, so the session cookie also works in browsers that block third-party cookies.
 - **Tests use PGlite**, which is Postgres running inside the test process, with the real migrations. They need no Docker.
 
 ### Privacy
@@ -90,16 +111,16 @@ With `LLM_API_KEY` set, the text of each CV is sent to the provider. Google stat
 
 CI runs lint, type check and tests on every push and pull request. Render deploys `main` after those checks pass (`autoDeployTrigger` in `render.yaml`).
 
-1. In GitHub, add a branch rule for `main` that requires a pull request and the `backend` check.
+1. In GitHub, add a branch rule for `main` that requires a pull request and the `backend` and `frontend` checks.
 2. Create a free Postgres database at [Neon](https://neon.com), in a region close to Singapore, where the API runs. Copy the direct connection string, not the pooled one, because the API also applies the migrations and keeps its own small pool.
 3. In Render, create a Blueprint from the `main` branch and enter these values:
 
-| Variable          | Value                                                                    |
-| ----------------- | ------------------------------------------------------------------------ |
-| `DATABASE_URL`    | The Neon connection string                                               |
+| Variable          | Value                                                                     |
+| ----------------- | ------------------------------------------------------------------------- |
+| `DATABASE_URL`    | The Neon connection string                                                |
 | `BETTER_AUTH_URL` | The address of the API, such as `https://cv-parser-api-pbwc.onrender.com` |
-| `CORS_ORIGINS`    | The same address, until there is a frontend                              |
-| `LLM_API_KEY`     | A Gemini key, or empty to use only the rules                             |
+| `CORS_ORIGINS`    | The same address, until there is a frontend                               |
+| `LLM_API_KEY`     | A Gemini key, or empty to use only the rules                              |
 
 4. Render adds letters to the address when the name is taken. Copy the real address from the top of the service page and correct both address values. Without the letters, the address can belong to someone else's app.
 5. Open `/api/health`, then run the API tests against the deployed address:
