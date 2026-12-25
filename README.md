@@ -129,7 +129,7 @@ CI runs lint, type check and tests on every push and pull request. Render deploy
 | ----------------- | ------------------------------------------------------------------------- |
 | `DATABASE_URL`    | The Neon connection string                                                |
 | `BETTER_AUTH_URL` | The address of the API, such as `https://cv-parser-api-pbwc.onrender.com` |
-| `CORS_ORIGINS`    | The same address, until there is a frontend                               |
+| `CORS_ORIGINS`    | The same address, until the web app is deployed                           |
 | `LLM_API_KEY`     | A Gemini key, or empty to use only the rules                              |
 
 4. Render adds letters to the address when the name is taken. Copy the real address from the top of the service page and correct both address values. Without the letters, the address can belong to someone else's app.
@@ -142,7 +142,16 @@ npm run test:api -- --env-var baseUrl=https://cv-parser-api-pbwc.onrender.com
 
 The free plan stops the API after 15 minutes without requests, and the next one then takes about a minute.
 
-**With a frontend.** Browsers block cookies between unrelated sites, so the frontend host should forward `/api/*` to Render. Set `BETTER_AUTH_URL` and `CORS_ORIGINS` to the frontend's address. Then count the addresses in `x-forwarded-for` in the Render log and set `TRUST_PROXY_HOPS` to that number, or the rate limits count the wrong address.
+### Web app
+
+The web app runs on [Vercel](https://vercel.com). `frontend/vercel.json` forwards `/api` to Render, because browsers block cookies between unrelated sites, and sends every other address to `index.html`, where React Router picks the page.
+
+1. Merge the frontend into `main`, because Vercel builds the live site from that branch.
+2. In Vercel, import the repository and set **Root Directory** to `frontend`. It needs no environment variables.
+3. In Render, set `BETTER_AUTH_URL` and `CORS_ORIGINS` to the Vercel address, without a slash at the end. Sign-in is refused from any other address, so Vercel's preview deployments cannot sign in.
+4. Vercel is one more proxy. Count the addresses in `x-forwarded-for` in the Render log and set `TRUST_PROXY_HOPS` in `render.yaml` to that number, or the rate limits count the wrong address.
+
+Vercel builds each push to `main` without waiting for CI. The branch rule keeps untested code out, because it requires the checks before a merge.
 
 ## Limits and next steps
 

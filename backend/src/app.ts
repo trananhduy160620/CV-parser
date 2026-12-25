@@ -47,6 +47,12 @@ export function createApp({
         cors({ origin: corsOrigins, credentials: true, exposedHeaders: ["Content-Disposition"] }),
     );
 
+    // CVs are personal, and the frontend host may cache what it forwards unless told not to.
+    app.use("/api", (_req, res, next) => {
+        res.set("Cache-Control", "private, no-store");
+        next();
+    });
+
     app.get("/api/health", (_req, res) => {
         res.json({ status: "ok" });
     });
