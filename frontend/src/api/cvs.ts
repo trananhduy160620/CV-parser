@@ -40,6 +40,14 @@ export async function deleteCv(id: string): Promise<void> {
     await request(`/cvs/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
+/** Makes the PDF from the saved content. */
+export async function exportCv(id: string, lang: "en" | "vi", signal: AbortSignal): Promise<Blob> {
+    const response = await request(`/cvs/${encodeURIComponent(id)}/export?lang=${lang}`, {
+        signal,
+    });
+    return response.blob();
+}
+
 interface UploadOptions {
     /** Called with the share that has been sent, from 0 to 1. At 1 the server starts reading. */
     onProgress: (share: number) => void;
