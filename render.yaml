@@ -25,9 +25,10 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      # Render only. Add one when the frontend host forwards /api. Too high a number lets
-      # visitors fake their address and avoid the rate limits.
+      # Render has three proxies: each request arrives with three addresses in X-Forwarded-For.
+      # A lower number counts Render's proxies instead of visitors in the rate limits. A higher
+      # one lets visitors fake their address. Count again when a frontend host forwards /api.
       - key: TRUST_PROXY_HOPS
-        value: '1'
+        value: '3'
       - key: LLM_API_KEY
         sync: false
