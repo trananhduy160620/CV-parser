@@ -1,0 +1,11 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": "vite",
+    "rewrites": [
+        {
+            "source": "/api/:path*",
+            "destination": "https://cv-parser-api-pbwc.onrender.com/api/:path*"
+        },
+        { "source": "/((?!assets/).*)", "destination": "/index.html" }
+    ]
+}
