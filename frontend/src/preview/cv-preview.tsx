@@ -1,0 +1,101 @@
+import type { CvContent } from "../api/cv-types";
+import { isEmptySection, SECTIONS, toSaved } from "../editor/content";
+import { Bullets, Entry, Section } from "./parts";
+import { formatPeriod } from "./period";
+
+const join = (parts: string[]) => parts.filter(Boolean).join(" | ");
+
+/**
+ * Draws the CV like the PDF. The order, the dates and the fallbacks mirror
+ * backend/src/export/render-pdf.ts, so change both.
+ */
+export function CvPreview({ content }: { content: CvContent }) {
+    // The PDF is made from the saved content, which has no blank lines.
+    const { contact, summary, experience, projects, education, skills, other } = toSaved(content);
+
+    if (SECTIONS.every(({ name }) => isEmptySection(content, name)))
+        return <p className="text-muted">Your CV is empty. Fill in a section to see it here.</p>;
+
+    const details = join([contact.email, contact.phone, contact.location, ...contact.links]);
+
+    return (
+        <article className="text-sm whitespace-pre-line text-cv-text wrap-anywhere">
+            <header data-section="contact">
+                {contact.fullName && (
+                    <p className="text-[2.2em] leading-tight font-bold">{contact.fullName}</p>
+                )}
+                {contact.headline && (
+                    <p className="text-[1.2em] text-cv-accent">{contact.headline}</p>
+                )}
+                {details && <p className="text-cv-muted">{details}</p>}
+            </header>
+
+            {summary.trim() && (
+                <Section name="summary" title="Summary">
+                    <p>{summary}</p>
+                </Section>
+            )}
+
+            {experience.length > 0 && (
+                <Section name="experience" title="Experience">
+                    {experience.map((job) => (
+                        <Entry
+                            key={job.id}
+                            title={job.title || job.company}
+                            date={formatPeriod(job)}
+                            subtitle={join([job.title && job.company, job.location])}
+                            lines={job.highlights}
+                        />
+                    ))}
+                </Section>
+            )}
+
+            {projects.length > 0 && (
+                <Section name="projects" title="Projects">
+                    {projects.map((project) => (
+                        <Entry
+                            key={project.id}
+                            title={project.name}
+                            date={formatPeriod(project)}
+                            subtitle={join([project.role, project.url])}
+                            lines={project.highlights}
+                        />
+                    ))}
+                </Section>
+            )}
+
+            {education.length > 0 && (
+                <Section name="education" title="Education">
+                    {education.map((entry) => (
+                        <Entry
+                            key={entry.id}
+                            title={entry.school || entry.degree}
+                            date={formatPeriod(entry)}
+                            subtitle={join([entry.school && entry.degree, entry.location])}
+                            lines={entry.details}
+                        />
+                    ))}
+                </Section>
+            )}
+
+            {skills.length > 0 && (
+                <Section name="skills" title="Skills">
+                    {skills.map(({ id, category, items }) => (
+                        <p key={id}>
+                            {category && <b>{items.length > 0 ? `${category}: ` : category}</b>}
+                            {items.join(", ")}
+                        </p>
+                    ))}
+                </Section>
+            )}
+
+            {other
+                .filter(({ title, lines }) => title || lines.length > 0)
+                .map(({ id, title, lines }) => (
+                    <Section key={id} name="other" title={title}>
+                        <Bullets lines={lines} />
+                    </Section>
+                ))}
+        </article>
+    );
+}
