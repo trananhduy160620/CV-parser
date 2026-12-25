@@ -12,7 +12,7 @@ export function App() {
     return (
         <>
             <Routes>
-                <Route path="/" element={<UploadPage />} />
+                <Route path="/" element={<UploadPage isConnected={state.status === "ready"} />} />
                 <Route path="/cvs/:id" element={<EditorPage />} />
                 <Route path="/cvs/:id/export" element={<ExportPage />} />
                 <Route path="*" element={<NotFoundPage />} />
