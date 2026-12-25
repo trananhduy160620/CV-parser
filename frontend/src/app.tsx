@@ -8,12 +8,13 @@ import { useSession } from "./session/use-session";
 
 export function App() {
     const { state, retry } = useSession();
+    const isConnected = state.status === "ready";
 
     return (
         <>
             <Routes>
-                <Route path="/" element={<UploadPage isConnected={state.status === "ready"} />} />
-                <Route path="/cvs/:id" element={<EditorPage />} />
+                <Route path="/" element={<UploadPage isConnected={isConnected} />} />
+                <Route path="/cvs/:id" element={<EditorPage isConnected={isConnected} />} />
                 <Route path="/cvs/:id/export" element={<ExportPage />} />
                 <Route path="*" element={<NotFoundPage />} />
             </Routes>
