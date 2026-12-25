@@ -5,7 +5,7 @@
 Upload a PDF CV, review it as structured sections, edit it and export a clean new PDF.
 
 - **Live API:** [cv-parser-api-pbwc.onrender.com](https://cv-parser-api-pbwc.onrender.com/api/health). The first request can take about a minute, because the free plan stops the API when it is idle.
-- **Status:** the API in `backend/` is complete. The web app in `frontend/` is being built: you can upload a CV, but the editor and export pages are not built yet.
+- **Status:** the API in `backend/` is complete. The web app in `frontend/` is being built: you can upload and edit a CV, but the live preview and the export page are not built yet.
 
 ## Setup
 
@@ -65,6 +65,8 @@ PDF ─► extract-pdf ─► layout ─► wrap ─┬─► llm (optional) ─
 | `api/`                   | Requests to the API, its errors and the anonymous sign-in       |
 | `session/`               | State of the connection: connecting, waking up, ready or failed |
 | `upload/`                | File checks, upload progress, drop area and saved CVs           |
+| `editor/`                | Autosave, section list and one form per section                 |
+| `ui/`                    | Form fields and buttons that the forms share                    |
 | `layout/`                | Header, step indicator and connection messages                  |
 | `pages/`                 | One file per page: upload, edit and export                      |
 
@@ -101,6 +103,8 @@ Errors always look like `{ "error": { "code", "message", "details" } }`, with a 
 - **The uploaded PDF is not stored.** Only the extracted content is, because a CV is personal data.
 - **An export with characters the font cannot print fails with a clear message**, instead of printing empty boxes.
 - **React with Vite, not Next.js.** Express already does the server work, and every page belongs to one visitor, so rendering on a server would add little.
+- **Autosave sends the whole CV, one save at a time.** Changes are saved 0.8 seconds after the last key, and a newer change waits for the running save, so an old version never overwrites a new one.
+- **The API is the only place that validates.** Every save returns the problems that are left, and the forms show them. The cost: a message appears about a second after typing, not immediately.
 - **The browser talks to one address.** The frontend host forwards `/api` to the API, so the session cookie also works in browsers that block third-party cookies.
 - **Tests use PGlite**, which is Postgres running inside the test process, with the real migrations. They need no Docker.
 

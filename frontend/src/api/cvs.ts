@@ -1,4 +1,5 @@
 import { noConnection, request, toApiError } from "./client";
+import type { Cv, CvContent } from "./cv-types";
 
 export interface CvSummary {
     id: string;
@@ -13,6 +14,30 @@ export interface CvSummary {
 export async function listCvs(): Promise<CvSummary[]> {
     const response = await request("/cvs");
     return ((await response.json()) as { cvs: CvSummary[] }).cvs;
+}
+
+const readCv = async (response: Response) => ((await response.json()) as { cv: Cv }).cv;
+
+export const getCv = async (id: string): Promise<Cv> =>
+    readCv(await request(`/cvs/${encodeURIComponent(id)}`));
+
+/** Browsers refuse larger bodies in requests that outlive the page. */
+const KEEPALIVE_LIMIT = 60_000;
+
+/** Replaces the whole content. The answer lists the problems that are left. */
+export async function saveCv(id: string, content: CvContent): Promise<Cv> {
+    const body = new Blob([JSON.stringify({ content })], { type: "application/json" });
+    const response = await request(`/cvs/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        body,
+        // Lets the last save finish when the visitor closes the page.
+        keepalive: body.size < KEEPALIVE_LIMIT,
+    });
+    return readCv(response);
+}
+
+export async function deleteCv(id: string): Promise<void> {
+    await request(`/cvs/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 interface UploadOptions {

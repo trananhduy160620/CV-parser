@@ -2,10 +2,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../src/api/client";
-import { listCvs } from "../src/api/cvs";
+import { getCv, listCvs } from "../src/api/cvs";
 import { ensureSession } from "../src/api/session";
 import { App } from "../src/app";
 import { SLOW_AFTER_MS } from "../src/session/use-session";
+import { sampleCv } from "./sample-cv";
 
 vi.mock("../src/api/cvs");
 vi.mock("../src/api/session");
@@ -25,6 +26,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     connect.mockReset().mockResolvedValue();
     vi.mocked(listCvs).mockResolvedValue([]);
+    vi.mocked(getCv).mockResolvedValue(sampleCv());
 });
 
 afterEach(() => {
