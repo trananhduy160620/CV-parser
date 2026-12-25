@@ -1,6 +1,8 @@
+import { Fragment } from "react";
 import type { CvContent } from "../api/cv-types";
 import { isEmptySection, SECTIONS, toSaved } from "../editor/content";
 import { Bullets, Entry, Section } from "./parts";
+import { describeLinks, type CvLink } from "./links";
 import { LABELS, type Language } from "./labels";
 import { formatPeriod } from "./period";
 
@@ -24,7 +26,10 @@ export function CvPreview({ content, lang = "en" }: Props) {
     if (SECTIONS.every(({ name }) => isEmptySection(content, name)))
         return <p className="text-muted">Your CV is empty. Fill in a section to see it here.</p>;
 
-    const details = join([contact.email, contact.phone, contact.location, ...contact.links]);
+    const details: CvLink[] = [
+        ...[contact.email, contact.phone, contact.location].map((text) => ({ text })),
+        ...describeLinks(contact.links),
+    ].filter(({ text }) => text);
 
     return (
         <article className="text-sm whitespace-pre-line text-cv-text wrap-anywhere">
@@ -35,7 +40,27 @@ export function CvPreview({ content, lang = "en" }: Props) {
                 {contact.headline && (
                     <p className="text-[1.2em] text-cv-accent">{contact.headline}</p>
                 )}
-                {details && <p className="text-cv-muted">{details}</p>}
+                {details.length > 0 && (
+                    <p className="text-cv-muted">
+                        {details.map(({ text, href }, index) => (
+                            <Fragment key={index}>
+                                {index > 0 && " | "}
+                                {href ? (
+                                    <a
+                                        href={href}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-cv-accent underline"
+                                    >
+                                        {text}
+                                    </a>
+                                ) : (
+                                    text
+                                )}
+                            </Fragment>
+                        ))}
+                    </p>
+                )}
             </header>
 
             {summary.trim() && (

@@ -1,12 +1,10 @@
 import type { Contact } from "../../api/cv-types";
-import { LinesField, TextField } from "../../ui/fields";
+import { TextField } from "../../ui/fields";
+import { LinksField } from "./links-field";
 import type { FormProps } from "./types";
 
 export function ContactForm({ value, onChange, errorAt }: FormProps<"contact">) {
     const update = (changes: Partial<Contact>) => onChange({ ...value, ...changes });
-    // All links share one field, so say which one is wrong.
-    const links = value.links.filter((link) => link.trim() !== "");
-    const wrongLink = links.findIndex((_, index) => errorAt(`links.${index}`));
 
     return (
         <div className="grid gap-x-4 sm:grid-cols-2">
@@ -41,15 +39,10 @@ export function ContactForm({ value, onChange, errorAt }: FormProps<"contact">) 
                 onChange={(location) => update({ location })}
             />
             <div className="sm:col-span-2">
-                <LinesField
-                    label="Links"
+                <LinksField
                     value={value.links}
-                    error={
-                        wrongLink === -1
-                            ? undefined
-                            : `Link ${wrongLink + 1}: ${errorAt(`links.${wrongLink}`)}`
-                    }
-                    onChange={(next) => update({ links: next })}
+                    errorAt={(index) => errorAt(`links.${index}`)}
+                    onChange={(links) => update({ links })}
                 />
             </div>
         </div>

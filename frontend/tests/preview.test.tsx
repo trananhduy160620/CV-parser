@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { CvContent } from "../src/api/cv-types";
 import { CvPreview } from "../src/preview/cv-preview";
+import { describeLinks } from "../src/preview/links";
 import { formatPeriod } from "../src/preview/period";
 import { sampleCv } from "./sample-cv";
 
@@ -24,7 +25,43 @@ describe("formatPeriod", () => {
     });
 });
 
+describe("describeLinks", () => {
+    const textsOf = (...links: string[]) => describeLinks(links).map(({ text }) => text);
+
+    it("names the sites it knows and shortens other addresses", () => {
+        expect(
+            textsOf("https://www.github.com/lan", "vn.linkedin.com/in/lan", "https://lan.dev/cv/"),
+        ).toEqual(["GitHub", "LinkedIn", "lan.dev/cv"]);
+    });
+
+    it("tells two links to one site apart", () => {
+        expect(textsOf("github.com/lan", "github.com/shop")).toEqual([
+            "github.com/lan",
+            "github.com/shop",
+        ]);
+    });
+
+    it("is not fooled by a similar address", () => {
+        expect(textsOf("notgithub.com/lan")).toEqual(["notgithub.com/lan"]);
+    });
+
+    it("makes only web addresses clickable", () => {
+        expect(describeLinks(["github.com/lan", "javascript:alert(1)", "my site"])).toEqual([
+            { text: "GitHub", href: "https://github.com/lan" },
+            { text: "javascript:alert(1)" },
+            { text: "my site" },
+        ]);
+    });
+});
+
 describe("CvPreview", () => {
+    it("opens links in a new tab", () => {
+        show({ contact: { ...sampleCv().content.contact, links: ["github.com/lan"] } });
+        const link = screen.getByRole("link", { name: "GitHub" });
+        expect(link.getAttribute("href")).toBe("https://github.com/lan");
+        expect(link.getAttribute("target")).toBe("_blank");
+    });
+
     it("can print Vietnamese headings", () => {
         render(<CvPreview content={sampleCv().content} lang="vi" />);
         expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Kinh nghiệm làm việc");
