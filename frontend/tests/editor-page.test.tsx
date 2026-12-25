@@ -105,6 +105,45 @@ describe("saving", () => {
     });
 });
 
+describe("links", () => {
+    const contact = () => within(screen.getByRole("region", { name: "Contact" }));
+
+    it("shows the name of a link and its address only while editing", async () => {
+        await open();
+        click("Add a link");
+        const input = screen.getByLabelText("Address of link 1");
+        expect(document.activeElement).toBe(input);
+        type("Address of link 1", "https://github.com/lan");
+        fireEvent.submit(input);
+        expect(screen.queryByLabelText("Address of link 1")).toBeNull();
+        const link = contact().getByRole("link", { name: /^GitHub/ });
+        expect(link.getAttribute("href")).toBe("https://github.com/lan");
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit GitHub" }));
+        await wait(SAVE_DELAY_MS);
+        expect(savedContent().contact.links).toEqual(["https://github.com/lan"]);
+
+        click("Edit GitHub");
+        expect(screen.getByLabelText<HTMLInputElement>("Address of link 1").value).toBe(
+            "https://github.com/lan",
+        );
+        click("Remove GitHub");
+        expect(contact().queryByRole("link")).toBeNull();
+    });
+
+    it("shows a problem at the right link, although blank ones are not saved", async () => {
+        answerWith([{ path: "contact.links.0", message: "Enter a valid web address." }]);
+        await open();
+        click("Add a link");
+        click("Add a link");
+        type("Address of link 2", "my site");
+        await wait(SAVE_DELAY_MS);
+        expect(screen.getByLabelText("Address of link 1").getAttribute("aria-invalid")).toBeNull();
+        expect(screen.getByLabelText("Address of link 2").getAttribute("aria-invalid")).toBe(
+            "true",
+        );
+    });
+});
+
 describe("entries", () => {
     it("adds, moves and removes entries, and can undo a removal", async () => {
         await open("experience");

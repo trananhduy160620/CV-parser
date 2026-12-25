@@ -49,7 +49,8 @@ export function TextField({
     onChange,
     error,
     ...input
-}: FieldProps<string> & Pick<ComponentProps<"input">, "type" | "inputMode">) {
+}: FieldProps<string> &
+    Pick<ComponentProps<"input">, "type" | "inputMode" | "autoFocus" | "onFocus">) {
     const id = useId();
     return (
         <Frame id={id} label={label} hint={hint} error={error}>

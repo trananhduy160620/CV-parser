@@ -52,7 +52,7 @@ export const vietnameseCv: CvContent = {
         email: "tuyet@example.com",
         phone: "0900 000 789",
         location: "Đà Nẵng, Việt Nam",
-        links: ["github.com/tuyet-example"],
+        links: ["https://github.com/tuyet-example"],
     },
     summary: "Kỹ sư với kinh nghiệm xây dựng hệ thống thương mại điện tử.",
     experience: [

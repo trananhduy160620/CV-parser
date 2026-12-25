@@ -15,7 +15,7 @@ export function App() {
             <Routes>
                 <Route path="/" element={<UploadPage isConnected={isConnected} />} />
                 <Route path="/cvs/:id" element={<EditorPage isConnected={isConnected} />} />
-                <Route path="/cvs/:id/export" element={<ExportPage />} />
+                <Route path="/cvs/:id/export" element={<ExportPage isConnected={isConnected} />} />
                 <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <SessionNotice state={state} onRetry={retry} />
