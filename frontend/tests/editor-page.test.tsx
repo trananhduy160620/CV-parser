@@ -15,7 +15,12 @@ const wait = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 const type = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-const titles = () => screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+const form = () => within(screen.getByRole("region", { name: "Experience" }));
+const preview = () => within(screen.getByRole("region", { name: "Preview" }));
+const titles = () =>
+    form()
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent);
 const savedContent = () => save.mock.calls.at(-1)![1];
 
 async function open(section = "contact") {
@@ -155,6 +160,24 @@ describe("sections", () => {
             expect(screen.getByRole("heading", { level: 2, name: label })).toBeTruthy();
         },
     );
+});
+
+describe("preview", () => {
+    it("shows an edit at once, before it is saved", async () => {
+        await open();
+        type("Full name", "Phạm Lan");
+        expect(preview().getByText("Phạm Lan")).toBeTruthy();
+        expect(save).not.toHaveBeenCalled();
+    });
+
+    it("can take the place of the form on a small screen", async () => {
+        await open();
+        const pressed = () =>
+            screen.getAllByRole("button", { pressed: true }).map((b) => b.textContent);
+        expect(pressed()).toEqual(["Edit"]);
+        click("Preview");
+        expect(pressed()).toEqual(["Preview"]);
+    });
 });
 
 describe("the CV itself", () => {
