@@ -2,9 +2,9 @@
 
 ## Tools
 
-| Tool                          | Used for                                                                                              |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Claude Code (Claude Opus 5.6) | Wrote the backend: parser, API, PDF export, tests, sample CVs, CI and deployment files, and the README |
+| Tool                          | Used for                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Claude Code (Claude Opus 5.6) | Wrote the code of the backend and the web app, the tests, sample CVs, CI and deployment files, and the README |
 
 I chose the stack: Express, Drizzle with Postgres, better-auth, Zod and Vitest.
 
