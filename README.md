@@ -5,7 +5,7 @@
 Upload a PDF CV, review it as structured sections, edit it and export a clean new PDF.
 
 - **Live API:** [cv-parser-api-pbwc.onrender.com](https://cv-parser-api-pbwc.onrender.com/api/health). The first request can take about a minute, because the free plan stops the API when it is idle.
-- **Status:** the API in `backend/` is complete. The web app in `frontend/` is being built: you can upload and edit a CV with a live preview, but the export page is not built yet.
+- **Status:** the API in `backend/` is complete. The web app in `frontend/` runs locally: you can upload a CV, edit it with a live preview and export it. It is not deployed yet.
 
 ## Setup
 
@@ -66,6 +66,7 @@ PDF ─► extract-pdf ─► layout ─► wrap ─┬─► llm (optional) ─
 | `session/`               | State of the connection: connecting, waking up, ready or failed |
 | `upload/`                | File checks, upload progress, drop area and saved CVs           |
 | `editor/`                | Autosave, section list and one form per section                 |
+| `export/`                | The finished PDF, its language and the problems that are left   |
 | `preview/`               | The CV drawn like the PDF, updated on every key                 |
 | `ui/`                    | Form fields and buttons that the forms share                    |
 | `layout/`                | Header, step indicator and connection messages                  |
@@ -107,6 +108,8 @@ Errors always look like `{ "error": { "code", "message", "details" } }`, with a 
 - **Autosave sends the whole CV, one save at a time.** Changes are saved 0.8 seconds after the last key, and a newer change waits for the running save, so an old version never overwrites a new one.
 - **The API is the only place that validates.** Every save returns the problems that are left, and the forms show them. The cost: a message appears about a second after typing, not immediately.
 - **The preview is drawn in the browser, not by the API.** It changes on every key and needs no requests. The cost: the template exists twice, in `render-pdf.ts` and `cv-preview.tsx`. It also wraps text to fit the screen and does not show page breaks.
+- **The export page shows the real PDF on a computer and the preview on a phone.** Phone browsers cannot show a whole PDF inside a page. The download is the same file everywhere.
+- **Contact links show a name, not an address.** "GitHub" opens the profile in the form, the preview and the PDF. The name comes from the address, so it is not stored. The cost: a printed CV no longer shows the address, and the name cannot be changed.
 - **The browser talks to one address.** The frontend host forwards `/api` to the API, so the session cookie also works in browsers that block third-party cookies.
 - **Tests use PGlite**, which is Postgres running inside the test process, with the real migrations. They need no Docker.
 
@@ -148,4 +151,4 @@ The free plan stops the API after 15 minutes without requests, and the next one 
 - Scanned CVs are rejected. OCR could support them.
 - When two tabs edit the same CV, the last save wins. A version number would detect this.
 - Old anonymous CVs are never removed. A scheduled job should delete them.
-- Next: the frontend, DOCX upload and a second template.
+- Next: deploying the frontend, DOCX upload and a second template.
