@@ -15,6 +15,17 @@
     --color-cv-text: #1f2933;
     --color-cv-muted: #52606d;
     --color-cv-accent: #1d4e89;
+
+    /* A progress bar without a known end. The bar is 40% wide, so 250% is just outside. */
+    --animate-slide: slide 1.4s ease-in-out infinite;
+    @keyframes slide {
+        from {
+            transform: translateX(-100%);
+        }
+        to {
+            transform: translateX(250%);
+        }
+    }
 }
 
 @layer base {

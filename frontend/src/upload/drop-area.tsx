@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { UploadProgress } from "./upload-progress";
-import type { UploadState } from "./use-upload";
+import { isBusy, type UploadState } from "./use-upload";
 
 interface Props {
     state: UploadState;
     onFiles: (files: File[]) => void;
+    onCancel: () => void;
 }
 
 /** A file button that also accepts dropped files. While it is busy, it shows the progress. */
-export function DropArea({ state, onFiles }: Props) {
+export function DropArea({ state, onFiles, onCancel }: Props) {
     const [isOver, setIsOver] = useState(false);
     const input = useRef<HTMLInputElement>(null);
-    const isBusy = state.step === "sending" || state.step === "reading";
+    const busy = isBusy(state);
+    const wasBusy = useRef(false);
 
     // Without this, a PDF dropped beside the area replaces the app with the PDF.
     useEffect(() => {
@@ -26,12 +28,13 @@ export function DropArea({ state, onFiles }: Props) {
 
     // The button was gone during the upload, so give keyboard users their place back.
     useEffect(() => {
-        if (state.step === "failed") input.current?.focus();
+        if (state.step === "failed" || wasBusy.current) input.current?.focus();
+        wasBusy.current = isBusy(state);
     }, [state]);
 
     function handleDrop(event: DragEvent) {
         setIsOver(false);
-        if (!isBusy) onFiles([...event.dataTransfer.files]);
+        if (!busy) onFiles([...event.dataTransfer.files]);
     }
 
     return (
@@ -41,12 +44,16 @@ export function DropArea({ state, onFiles }: Props) {
                 onDragOver={() => setIsOver(true)}
                 onDragLeave={() => setIsOver(false)}
                 onDrop={handleDrop}
-                className={`grid min-h-64 place-items-center rounded-2xl border-2 border-dashed p-6 text-center ${
-                    isOver && !isBusy ? "border-accent bg-accent/10" : "border-muted/60 bg-white"
+                className={`grid min-h-88 grid-cols-1 place-items-center rounded-2xl border-2 p-6 text-center ${
+                    busy
+                        ? "border-accent bg-white shadow-md"
+                        : isOver
+                          ? "border-dashed border-accent bg-accent/10"
+                          : "border-dashed border-muted/60 bg-white"
                 }`}
             >
-                {isBusy ? (
-                    <UploadProgress state={state} />
+                {busy ? (
+                    <UploadProgress state={state} onCancel={onCancel} />
                 ) : (
                     <div>
                         <p className="hidden text-lg font-medium sm:block">
