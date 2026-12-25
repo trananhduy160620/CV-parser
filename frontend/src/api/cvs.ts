@@ -1,0 +1,56 @@
+import { noConnection, request, toApiError } from "./client";
+
+export interface CvSummary {
+    id: string;
+    fileName: string;
+    /** In bytes. */
+    fileSize: number;
+    createdAt: string;
+    updatedAt: string;
+}
+
+/** The visitor's saved CVs, the last edited one first. */
+export async function listCvs(): Promise<CvSummary[]> {
+    const response = await request("/cvs");
+    return ((await response.json()) as { cvs: CvSummary[] }).cvs;
+}
+
+interface UploadOptions {
+    /** Called with the share that has been sent, from 0 to 1. At 1 the server starts reading. */
+    onProgress: (share: number) => void;
+    signal: AbortSignal;
+}
+
+/**
+ * Sends a PDF and waits until the server has parsed and saved it.
+ * It uses XMLHttpRequest because `fetch` cannot report how much of a file has been sent.
+ */
+export function uploadCv(
+    file: File,
+    { onProgress, signal }: UploadOptions,
+): Promise<{ id: string }> {
+    return new Promise((resolve, reject) => {
+        signal.throwIfAborted();
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/cvs");
+        xhr.responseType = "json"; // `response` is null when the answer is not JSON
+
+        xhr.upload.onprogress = ({ loaded, total }) => {
+            if (total > 0) onProgress(loaded / total);
+        };
+        xhr.upload.onload = () => onProgress(1);
+
+        xhr.onload = () => {
+            const body = xhr.response as { cv?: { id: string } } | null;
+            if (xhr.status === 201 && body?.cv) resolve(body.cv);
+            else reject(toApiError(xhr.status, body));
+        };
+        xhr.onerror = () => reject(noConnection());
+        xhr.onabort = () => reject(signal.reason);
+        signal.addEventListener("abort", () => xhr.abort(), { once: true });
+
+        const form = new FormData();
+        form.append("file", file);
+        xhr.send(form);
+    });
+}

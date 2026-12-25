@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError } from "../api/client";
+import { messageOf } from "../api/client";
 import { ensureSession } from "../api/session";
 
 /** The free host stops the API when it is idle. After this time it is probably starting up. */
@@ -25,10 +25,7 @@ export function useSession() {
                 (): SessionState => ({ status: "ready" }),
                 (error: unknown): SessionState => ({
                     status: "failed",
-                    message:
-                        error instanceof ApiError
-                            ? error.message
-                            : "Something went wrong. Please try again.",
+                    message: messageOf(error),
                 }),
             )
             .then((result) => {
