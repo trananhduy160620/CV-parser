@@ -2,10 +2,12 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../src/api/client";
+import { listCvs } from "../src/api/cvs";
 import { ensureSession } from "../src/api/session";
 import { App } from "../src/app";
 import { SLOW_AFTER_MS } from "../src/session/use-session";
 
+vi.mock("../src/api/cvs");
 vi.mock("../src/api/session");
 const connect = vi.mocked(ensureSession);
 
@@ -22,6 +24,7 @@ const wait = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 beforeEach(() => {
     vi.useFakeTimers();
     connect.mockReset().mockResolvedValue();
+    vi.mocked(listCvs).mockResolvedValue([]);
 });
 
 afterEach(() => {
