@@ -20,7 +20,7 @@ function isPhone(value: string): boolean {
     return /^[+\d\s().-]+$/.test(value) && digits >= 7 && digits <= 15;
 }
 
-function isWebAddress(value: string): boolean {
+export function isWebAddress(value: string): boolean {
     return /^(https?:\/\/)?[\w-]+(\.[\w-]+)+([/?#]\S*)?$/i.test(value);
 }
 

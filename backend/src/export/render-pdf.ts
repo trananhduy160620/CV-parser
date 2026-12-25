@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import PDFDocument from "pdfkit";
 import type { CvContent } from "../cv/cv.schema.js";
 import { AppError } from "../http/errors.js";
+import { describeLinks, type CvLink } from "./links.js";
 
 export type ExportLanguage = "en" | "vi";
 
@@ -142,9 +143,22 @@ export async function renderCvPdf(content: CvContent, lang: ExportLanguage): Pro
     const { contact } = content;
     if (contact.fullName) write(contact.fullName, { font: "bold", size: SIZES.name });
     if (contact.headline) write(contact.headline, { size: SIZES.headline, color: COLORS.accent });
-    const details = [contact.email, contact.phone, contact.location, ...contact.links];
-    if (details.some(Boolean))
-        write(details.filter(Boolean).join("  |  "), { color: COLORS.muted });
+    const details: CvLink[] = [
+        ...[contact.email, contact.phone, contact.location].map((text) => ({ text })),
+        ...describeLinks(contact.links),
+    ].filter(({ text }) => text);
+    details.forEach(({ text, href }, index) => {
+        const isLast = index === details.length - 1;
+        // pdfkit repeats the options of the piece before, so turn them off again.
+        write(text, {
+            color: href ? COLORS.accent : COLORS.muted,
+            link: href ?? null,
+            underline: !!href,
+            continued: !isLast,
+        });
+        if (!isLast)
+            write("  |  ", { color: COLORS.muted, link: null, underline: false, continued: true });
+    });
 
     if (content.summary.trim()) {
         heading(labels.summary);

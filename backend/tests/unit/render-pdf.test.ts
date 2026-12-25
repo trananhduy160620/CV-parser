@@ -22,6 +22,23 @@ describe("renderCvPdf", () => {
         expect(lines[0]!.text).toBe("Nguyễn Thị Ánh Tuyết");
     });
 
+    it("hides addresses behind clickable names", async () => {
+        const cv = structuredClone(vietnameseCv);
+        cv.contact.links = [
+            "github.com/tuyet-example",
+            "https://tuyet.dev/",
+            "javascript:alert(1)",
+        ];
+        const { lines, links } = await extractPdf(await renderCvPdf(cv, "vi"));
+        const contact = lines[2]!.text;
+        expect(contact).toMatch(/GitHub.*tuyet\.dev.*javascript:alert\(1\)$/);
+        expect(contact).not.toContain("github.com");
+        expect([...new Set(links)]).toEqual([
+            "https://github.com/tuyet-example",
+            "https://tuyet.dev/",
+        ]);
+    });
+
     it("continues on further pages without losing lines", async () => {
         const cv = structuredClone(vietnameseCv);
         cv.experience[0]!.highlights = Array.from(
