@@ -20,11 +20,16 @@ describe("formatPeriod", () => {
         [{ startDate: "", endDate: "2022-01", isCurrent: false }, "01/2022"],
         [noDates, ""],
     ])("prints %o as %s", (period, expected) => {
-        expect(formatPeriod(period)).toBe(expected);
+        expect(formatPeriod(period, "Present")).toBe(expected);
     });
 });
 
 describe("CvPreview", () => {
+    it("can print Vietnamese headings", () => {
+        render(<CvPreview content={sampleCv().content} lang="vi" />);
+        expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Kinh nghiệm làm việc");
+    });
+
     it("uses the order of the PDF and leaves out empty sections", () => {
         show({
             summary: "Tester from Huế",
