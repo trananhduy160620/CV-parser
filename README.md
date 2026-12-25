@@ -5,7 +5,7 @@
 Upload a PDF CV, review it as structured sections, edit it and export a clean new PDF.
 
 - **Live API:** [cv-parser-api-pbwc.onrender.com](https://cv-parser-api-pbwc.onrender.com/api/health). The first request can take about a minute, because the free plan stops the API when it is idle.
-- **Status:** the API in `backend/` is complete. The web app in `frontend/` is being built: its pages, session and connection messages exist, but upload, editor and export do not yet.
+- **Status:** the API in `backend/` is complete. The web app in `frontend/` is being built: you can upload a CV, but the editor and export pages are not built yet.
 
 ## Setup
 
@@ -64,6 +64,7 @@ PDF ─► extract-pdf ─► layout ─► wrap ─┬─► llm (optional) ─
 | ------------------------ | --------------------------------------------------------------- |
 | `api/`                   | Requests to the API, its errors and the anonymous sign-in       |
 | `session/`               | State of the connection: connecting, waking up, ready or failed |
+| `upload/`                | File checks, upload progress, drop area and saved CVs           |
 | `layout/`                | Header, step indicator and connection messages                  |
 | `pages/`                 | One file per page: upload, edit and export                      |
 
