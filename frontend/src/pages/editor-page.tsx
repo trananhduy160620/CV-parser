@@ -1,8 +1,8 @@
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { Editor } from "../editor/editor";
 import { useCv } from "../editor/use-cv";
 import { Page } from "../layout/page";
-import { Button } from "../ui/button";
+import { LoadProblem } from "./load-problem";
 
 export function EditorPage({ isConnected }: { isConnected: boolean }) {
     const { id = "" } = useParams();
@@ -16,22 +16,8 @@ export function EditorPage({ isConnected }: { isConnected: boolean }) {
                 <>
                     <h1 className="text-2xl font-bold">Review and edit your CV</h1>
                     {state.status === "loading" && <Skeleton />}
-                    {state.status === "missing" && (
-                        <div className="mt-4">
-                            <p>This CV does not exist. It may have been deleted.</p>
-                            <Link
-                                to="/"
-                                className="inline-flex min-h-11 items-center text-accent-strong underline"
-                            >
-                                Upload a CV
-                            </Link>
-                        </div>
-                    )}
-                    {state.status === "failed" && (
-                        <div role="alert" className="mt-4 space-y-3">
-                            <p className="text-danger">{state.message}</p>
-                            <Button onClick={retry}>Try again</Button>
-                        </div>
+                    {(state.status === "missing" || state.status === "failed") && (
+                        <LoadProblem state={state} onRetry={retry} />
                     )}
                 </>
             )}
