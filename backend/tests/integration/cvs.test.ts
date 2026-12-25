@@ -35,7 +35,10 @@ describe("upload, edit, reload, export", () => {
         content.experience.reverse();
         await visitor.put(`/api/cvs/${id}`).send({ content }).expect(200);
 
-        const reloaded = await visitor.get(`/api/cvs/${id}`).expect(200);
+        const reloaded = await visitor
+            .get(`/api/cvs/${id}`)
+            .expect(200)
+            .expect("Cache-Control", "private, no-store");
         expect(reloaded.body.cv.content).toEqual(content);
 
         const exported = await visitor
