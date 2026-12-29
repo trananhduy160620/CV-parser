@@ -44,12 +44,35 @@ These commands run in `backend/`. In `frontend/`, use `npm run lint`, `npm run t
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    browser["Browser<br/>React web app"]
+    vercel["Vercel<br/>serves the web app,<br/>forwards /api"]
+    api["Render<br/>Express API"]
+    gemini["Gemini<br/>optional"]
+    db[("Neon<br/>Postgres")]
+
+    browser <--> vercel
+    vercel <-->|"/api"| api
+    api <-->|"CV text"| gemini
+    api <-->|"sessions and CVs"| db
 ```
-PDF ─► extract-pdf ─► layout ─► wrap ─┬─► llm (optional) ────┬─► finaliseDraft ─► confidence ─► Postgres
-       text with      columns,  joined│                      │   Zod schema,
-       positions      reading   lines └─► parse-with-rules ──┘   ids, dates
-                      order               (fallback)
+
+What happens to an uploaded PDF:
+
+```mermaid
+flowchart LR
+    pdf["PDF"] --> lines["Rebuild the lines<br/>extract-pdf.ts<br/>layout.ts, wrap.ts"]
+    lines --> llm["Sort with Gemini<br/>llm.ts"]
+    llm --> check{"Good<br/>answer?"}
+    check -->|"yes"| contact["Check contact,<br/>add missing lines<br/>parse-cv.ts"]
+    check -->|"no"| rules["Sort with rules<br/>parse-with-rules.ts"]
+    lines -.->|"no LLM key"| rules
+    contact --> save[("Save in<br/>Postgres")]
+    rules --> save
 ```
+
+A good answer has the right shape and contains at least 70% of the words in the CV.
 
 | Folder in `backend/src` | Responsibility                                                     |
 | ----------------------- | ------------------------------------------------------------------ |
