@@ -105,6 +105,7 @@ Errors always look like `{ "error": { "code", "message", "details" } }`, with a 
 - **The uploaded PDF is not stored.** Only the extracted content is, because a CV is personal data.
 - **An export with characters the font cannot print fails with a clear message**, instead of printing empty boxes.
 - **React with Vite, not Next.js.** Express already does the server work, and every page belongs to one visitor, so rendering on a server would add little.
+- **Express, Drizzle with Postgres, and better-auth.** I chose Express because it is simple, and it is my main stack for backend development. I can also easily follow the order of the middleware. Drizzle gives TypeScript types for every table, and its queries look like SQL. Better-auth has anonymous sessions ready to use, so visitors do not need a sign-up form.
 - **Autosave sends the whole CV, one save at a time.** Changes are saved 0.8 seconds after the last key, and a newer change waits for the running save, so an old version never overwrites a new one.
 - **The API is the only place that validates.** Every save returns the problems that are left, and the forms show them. The cost: a message appears about a second after typing, not immediately.
 - **The preview is drawn in the browser, not by the API.** It changes on every key and needs no requests. The cost: the template exists twice, in `render-pdf.ts` and `cv-preview.tsx`. It also wraps text to fit the screen and does not show page breaks.
